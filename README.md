@@ -38,6 +38,7 @@ SurveillanceQC 0.1.1rc2 — synthetic_valid.csv
 4 records; 0 error(s); 0 warning(s)
 Analysis complete: True
 Subset check: skipped_no_definition
+Record numbers include the header as record 1; multiline cells count as one record.
 Findings assess the configured schema; they do not validate surveillance accuracy.
 ```
 
@@ -48,6 +49,12 @@ schema, map columns explicitly:
 ```sh
 python -m surveillanceqc my.csv --country Country --period Year --frequency year --count Cases
 ```
+
+For repeatable audits, save column mappings and missing-value markers in a TOML
+schema and run `python -m surveillanceqc my.csv --config schema.toml --format text`.
+See [the config reference](docs/USAGE.md#reusable-toml-schemas) and
+[example schema](examples/schema.toml). Explicit CLI flags override the file.
+Text reports include a suggested investigation for each finding.
 
 Generate JSON findings from the deliberately flawed synthetic fixture:
 

@@ -2,6 +2,10 @@
 
 ## 0.1.1rc2 — unreleased stabilization candidate
 
+- Support strict TOML schema files with explicit CLI override precedence.
+- Add investigation guidance and record-number explanations to text reports.
+- Add five schema/CLI integration tests (57 tests total).
+
 - Add automated testing on Python 3.11–3.15 plus lint, formatting, a 90% branch-
   coverage floor, package-build, metadata, installed-wheel, and CLI smoke checks.
 - Report subset-check coverage separately so unusable operands cannot be mistaken

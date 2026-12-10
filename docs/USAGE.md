@@ -33,7 +33,32 @@ produce apparent duplicate keys; review the contract before interpreting them.
 Country names are not reconciled against ISO codes or geographic boundaries.
 Outer key whitespace is warned about but never removed or merged.
 
-## Findings and severity
+## Reusable TOML schemas
+
+Save the following as `schema.toml` for a custom annual dataset:
+
+```toml
+country = "iso3"
+period = "year"
+frequency = "year"
+counts = ["cases"]
+key_columns = ["disease"]
+missing_tokens = ["NA", ".."]
+```
+
+Run `python -m surveillanceqc my.csv --config schema.toml --format text`.
+All `Config` fields are supported at the top level; unknown fields, wrong types,
+and malformed TOML fail with exit code 2 before auditing. Omitted fields retain
+the built-in defaults. Explicit CLI flags override file values. Repeated flags
+(`--count`, `--key-column`, `--missing-token`) replace the corresponding entire
+list, rather than appending to it. Use an empty array in the file to clear a list.
+Subset checks remain opt-in through a documented `subset_basis` string.
+
+Text reports include investigation suggestions for each finding and explain
+record numbering. Suggestions require source review; they are not automatic
+corrections. JSON retains structured findings and the effective configuration.
+
+## Finding reference
 
 | Code | Severity | Meaning |
 | --- | --- | --- |

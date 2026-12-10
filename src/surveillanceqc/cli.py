@@ -7,6 +7,26 @@ from pathlib import Path
 
 from . import __version__
 from .checks import Config, check_csv
+from .schema import load_schema
+
+GUIDANCE = {
+    "EMPTY_FILE": "Check that the export contains a header and observations.",
+    "INVALID_HEADER": "Give every column a unique, nonblank name in the source export.",
+    "MISSING_COLUMNS": "Check the schema column mapping against the CSV header.",
+    "ROW_WIDTH": "Inspect delimiters and quoting in this CSV record.",
+    "MISSING_KEY": "Investigate the missing identity; do not infer a country or stratum.",
+    "KEY_WHITESPACE": "Review whitespace with the source owner before normalizing identities.",
+    "MISSING_PERIOD": "Recover the reporting period from the source if available.",
+    "INVALID_PERIOD": "Check the configured frequency and use YYYY-MM or YYYY periods.",
+    "DUPLICATE_KEY": "Check for strata or revisions before deciding whether records are duplicates.",
+    "MISSING_COUNT": "Check the missing-value definition; a missing count is not zero.",
+    "INVALID_COUNT": "Check whether this field contains a rate, suppression marker, or export error.",
+    "NEGATIVE_COUNT": "Check whether revisions or adjustments explain the negative value.",
+    "SUBSET_EXCEEDS_TOTAL": "Verify shared scope and definitions before investigating the counts.",
+    "PERIOD_GAP": "Confirm the reporting schedule; an absent record does not imply zero cases.",
+    "NO_OBSERVATIONS": "Check export filters and whether observations were expected.",
+    "MALFORMED_CSV": "Repair CSV quoting or delimiters and rerun; current results are partial.",
+}
 
 
 def render_text(report: dict) -> str:
@@ -32,6 +52,10 @@ def render_text(report: dict) -> str:
         )
         if finding["context"]:
             lines.append("  " + json.dumps(finding["context"], ensure_ascii=False, sort_keys=True))
+        lines.append("  Review: " + GUIDANCE[finding["code"]])
+    lines.append(
+        "Record numbers include the header as record 1; multiline cells count as one record."
+    )
     lines.append(
         "Findings assess the configured schema; they do not validate surveillance accuracy."
     )
@@ -44,9 +68,12 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("csv", type=Path)
-    parser.add_argument("--country", default="country")
-    parser.add_argument("--period", default="period")
-    parser.add_argument("--frequency", choices=["month", "year"], default="month")
+    parser.add_argument(
+        "--config", type=Path, help="TOML schema file; explicit CLI flags override it."
+    )
+    parser.add_argument("--country")
+    parser.add_argument("--period")
+    parser.add_argument("--frequency", choices=["month", "year"])
     parser.add_argument(
         "--count",
         action="append",
@@ -55,17 +82,15 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--key-column",
         action="append",
-        default=[],
         help="Additional identity column, e.g. disease; repeat.",
     )
     parser.add_argument(
         "--missing-token",
         action="append",
-        default=[],
         help="Explicit missing marker; repeat. Blank is always missing.",
     )
-    parser.add_argument("--lab", default="lab_confirmed")
-    parser.add_argument("--total", default="total_cases")
+    parser.add_argument("--lab")
+    parser.add_argument("--total")
     parser.add_argument(
         "--subset-basis",
         help="Enable lab <= total ONLY with documented subset and same scope; record rationale/source here.",
@@ -74,17 +99,20 @@ def main(argv=None) -> int:
     parser.add_argument("--fail-on", choices=["error", "warning"], default="error")
     args = parser.parse_args(argv)
     try:
-        cfg = Config(
-            country=args.country,
-            period=args.period,
-            counts=tuple(args.count or ["total_cases", "lab_confirmed"]),
-            frequency=args.frequency,
-            key_columns=tuple(args.key_column),
-            missing_tokens=tuple(args.missing_token),
-            lab=args.lab,
-            total=args.total,
-            subset_basis=args.subset_basis,
-        )
+        values = load_schema(args.config) if args.config else {}
+        for name in ("country", "period", "frequency", "lab", "total", "subset_basis"):
+            value = getattr(args, name)
+            if value is not None:
+                values[name] = value
+        for flag, name in (
+            ("count", "counts"),
+            ("key_column", "key_columns"),
+            ("missing_token", "missing_tokens"),
+        ):
+            value = getattr(args, flag)
+            if value is not None:
+                values[name] = tuple(value)
+        cfg = Config(**values)
         report = check_csv(args.csv, cfg)
     except (ValueError, OSError, UnicodeError) as error:
         print(f"surveillanceqc: {error}", file=sys.stderr)
