@@ -1,6 +1,6 @@
 {
-  "report_version": "1.0",
-  "tool_version": "0.1.1rc1",
+  "report_version": "1.1",
+  "tool_version": "0.1.1rc2",
   "source": {
     "name": "synthetic_issues.csv",
     "sha256": "585992494ef242a8e7af8ac0aee35d794eb35d67f5f0061fb2c3273e43f2d221"
@@ -22,6 +22,11 @@
   "rows_read": 7,
   "analysis_complete": true,
   "subset_check": "enabled_by_user",
+  "subset_coverage": {
+    "rows_compared": 4,
+    "rows_not_compared": 3,
+    "complete": false
+  },
   "findings": [
     {
       "code": "DUPLICATE_KEY",

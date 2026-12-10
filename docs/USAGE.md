@@ -73,12 +73,14 @@ Enable with `--subset-basis "rationale and source"` only after verifying that:
 `--lab` and `--total` map names; both must also be configured `--count` columns.
 The rationale is saved verbatim; the tool does not verify it or infer definitions
 from a column name. Missing/invalid operands skip comparison, with their own
-findings. See `docs/SOURCES.md` for the WHO documentation assessment.
+findings. `subset_coverage` records rows compared, rows not compared, and whether
+coverage was complete; zero subset violations is not complete evidence when rows
+were skipped. See `docs/SOURCES.md` for the WHO documentation assessment.
 
 ## Report and API
 
 JSON includes report/tool versions, input filename and SHA-256 of exact bytes,
-configuration, records read, analysis completeness, subset-check status,
+configuration, records read, analysis completeness, subset-check status and coverage,
 error/warning counts, and findings with stable codes, severity, explanation,
 record ordinals, columns, and context. Header is record 1; quoted multiline
 records occupy one ordinal. Blank physical lines are ignored by Python's CSV
@@ -89,6 +91,7 @@ context can identify places; review reports before sharing.
 
 ```python
 from surveillanceqc import Config, check_csv
+
 report = check_csv("my.csv", Config(counts=("cases",), frequency="year"))
 ```
 

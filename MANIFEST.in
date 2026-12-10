@@ -1,4 +1,4 @@
-include README.md PROGRESS.md CHANGELOG.md RELEASE.md LICENSE.proposed REPOSITORY_CONTENTS.md
+include README.md PROGRESS.md CHANGELOG.md RELEASE.md LICENSE REPOSITORY_CONTENTS.md
 recursive-include src *.py
 recursive-include tests *.py
 recursive-include tools *.py

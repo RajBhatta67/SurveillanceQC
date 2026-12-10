@@ -1,7 +1,8 @@
-SurveillanceQC 0.1.1rc1 — synthetic_issues.csv
+SurveillanceQC 0.1.1rc2 — synthetic_issues.csv
 7 records; 5 error(s); 2 warning(s)
 Analysis complete: True
 Subset check: enabled_by_user
+Subset coverage: 4 compared; 3 not compared; complete: False
 ERROR DUPLICATE_KEY (records [2, 3]; country, period): Repeated configured identity and reporting period; review strata or revisions.
 WARNING MISSING_COUNT (records [4]; total_cases): Count is missing; no zero was substituted.
 ERROR INVALID_PERIOD (records [5]; period): Period must be YYYY-MM (month) or YYYY (year), as configured.

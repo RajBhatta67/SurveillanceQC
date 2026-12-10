@@ -1,13 +1,13 @@
 # Repository contents
 
 Source code is public on GitHub. The code license is MIT (LICENSE).
-A tagged prerelease has not been published.
-
-The original review archive also contained .gitignore; it was not present in
-the initial web upload.
+The `v0.1.1rc1` GitHub prerelease was published October 27, 2026. Current
+development is the unreleased `0.1.1rc2` stabilization candidate.
 
 | Path |
 | --- |
+| `.github/workflows/ci.yml` |
+| `.gitignore` |
 | `CHANGELOG.md` |
 | `LICENSE` |
 | `MANIFEST.in` |
@@ -30,6 +30,7 @@ the initial web upload.
 | `pyproject.toml` |
 | `src/surveillanceqc/__init__.py` |
 | `src/surveillanceqc/__main__.py` |
+| `src/surveillanceqc/_version.py` |
 | `src/surveillanceqc/checks.py` |
 | `src/surveillanceqc/cli.py` |
 | `tests/test_checks.py` |
