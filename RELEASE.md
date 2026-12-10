@@ -1,7 +1,8 @@
 # SurveillanceQC v0.1.1rc1 — first public preview
 
-DRAFT FOR REVIEW. Proposed tag: v0.1.1rc1. Proposed GitHub status: prerelease.
-Source code is public on GitHub under MIT. This tagged prerelease is not yet published.
+Published as a GitHub prerelease on October 27, 2026. Tag: `v0.1.1rc1` at
+commit `91f29e2`. Source code is public on GitHub under MIT. No PyPI release was
+made.
 
 SurveillanceQC is a small Python CLI for checking aggregate surveillance count
 CSVs before analysis. It produces JSON findings or a readable summary for schema
@@ -32,4 +33,5 @@ python -m surveillanceqc examples/synthetic_valid.csv --format text
 ```
 
 Expected: 4 records, 0 errors, 0 warnings. See README.md for full instructions
-and limitations. No PyPI publication is part of this release proposal.
+and limitations. This file records the published rc1 notes; current development
+changes are documented in CHANGELOG.md.

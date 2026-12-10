@@ -1,13 +1,22 @@
-SurveillanceQC 0.1.1rc1 — synthetic_issues.csv
+SurveillanceQC 0.1.1rc2 — synthetic_issues.csv
 7 records; 5 error(s); 2 warning(s)
 Analysis complete: True
 Subset check: enabled_by_user
+Subset coverage: 4 compared; 3 not compared; complete: False
 ERROR DUPLICATE_KEY (records [2, 3]; country, period): Repeated configured identity and reporting period; review strata or revisions.
+  Review: Check for strata or revisions before deciding whether records are duplicates.
 WARNING MISSING_COUNT (records [4]; total_cases): Count is missing; no zero was substituted.
+  Review: Check the missing-value definition; a missing count is not zero.
 ERROR INVALID_PERIOD (records [5]; period): Period must be YYYY-MM (month) or YYYY (year), as configured.
+  Review: Check the configured frequency and use YYYY-MM or YYYY periods.
 ERROR NEGATIVE_COUNT (records [6]; total_cases): Count is negative under the configured count schema.
+  Review: Check whether revisions or adjustments explain the negative value.
 ERROR INVALID_COUNT (records [7]; total_cases): Count must be a finite whole number; rates and separators are unsupported.
+  Review: Check whether this field contains a rate, suppression marker, or export error.
 ERROR SUBSET_EXCEEDS_TOTAL (records [8]; lab_confirmed, total_cases): Lab count exceeds total under the user-declared subset definition.
+  Review: Verify shared scope and definitions before investigating the counts.
 WARNING PERIOD_GAP (file/group; country, period): Interior period(s) absent; confirm the expected reporting schedule.
   {"first_missing": "2024-02", "group": {"country": "Exampleland"}, "last_missing": "2024-02", "missing_period_count": 1}
+  Review: Confirm the reporting schedule; an absent record does not imply zero cases.
+Record numbers include the header as record 1; multiline cells count as one record.
 Findings assess the configured schema; they do not validate surveillance accuracy.

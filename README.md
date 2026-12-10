@@ -4,9 +4,10 @@ A small Python command-line tool for checking aggregate infectious-disease
 surveillance count CSVs before analysis. It reports findings against an explicit
 schema and leaves the input unchanged.
 
-**Version:** 0.1.1rc1, public source preview on GitHub. 
-**Python:** package metadata requires 3.10+; **only Python 3.12 has been tested**
-(local runtime: 3.12.14). Python 3.10, 3.11 and other versions are unverified.
+**Development version:** 0.1.1rc2. The published public preview is
+[`v0.1.1rc1`](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc1).
+**Python:** 3.11+; local verification passes on Python 3.11–3.15, and automated
+CI is configured for the same range.
 
 ## Install
 
@@ -26,6 +27,10 @@ is claimed.
 
 ## Try the synthetic example
 
+For a real public-data example requiring no private files, follow the
+[CDC audit walkthrough](docs/PUBLIC_WALKTHROUGH.md). It includes a frozen
+three-year transcription, provenance, a reusable schema, and expected JSON.
+
 ```sh
 python -m surveillanceqc examples/synthetic_valid.csv --format text
 ```
@@ -33,10 +38,11 @@ python -m surveillanceqc examples/synthetic_valid.csv --format text
 Expected output:
 
 ```text
-SurveillanceQC 0.1.1rc1 — synthetic_valid.csv
+SurveillanceQC 0.1.1rc2 — synthetic_valid.csv
 4 records; 0 error(s); 0 warning(s)
 Analysis complete: True
 Subset check: skipped_no_definition
+Record numbers include the header as record 1; multiline cells count as one record.
 Findings assess the configured schema; they do not validate surveillance accuracy.
 ```
 
@@ -47,6 +53,12 @@ schema, map columns explicitly:
 ```sh
 python -m surveillanceqc my.csv --country Country --period Year --frequency year --count Cases
 ```
+
+For repeatable audits, save column mappings and missing-value markers in a TOML
+schema and run `python -m surveillanceqc my.csv --config schema.toml --format text`.
+See [the config reference](docs/USAGE.md#reusable-toml-schemas) and
+[example schema](examples/schema.toml). Explicit CLI flags override the file.
+Text reports include a suggested investigation for each finding.
 
 Generate JSON findings from the deliberately flawed synthetic fixture:
 
@@ -77,7 +89,8 @@ These commands intentionally exit **1**, with **5 errors and 2 warnings**.
 - Lab-confirmed ≤ total is **off by default**. Enable with `--subset-basis
   "documented rationale and source"` only when definitions establish a subset
   for the same disease, population, period and release. The tool records your
-  rationale; it does not verify it.
+  rationale; it does not verify it. Reports separately state how many rows were
+  compared and how many could not be compared because operands were unusable.
 - Periods are monthly or annual; daily dates, epidemiological weeks and mixed
   frequencies are unsupported. Configure all identity strata with `--key-column`.
 - Gap warnings cover absent periods between observed endpoints. They cannot
@@ -100,10 +113,13 @@ python -m pip install -e ".[audit]"
 python -m unittest discover -s tests -v
 ```
 
-All **48 tests passed on Python 3.12**, from source and against a newly built,
-installed wheel. The optional audit extra installs openpyxl 3.1.5; without it,
-three workbook regression tests are skipped. No other Python version has been
-verified. The separate handoff audit uses files supplied locally by the user.
+The suite currently contains **52 tests** and passes locally on Python 3.11–3.15.
+GitHub Actions runs the same version matrix and separately
+checks formatting, lint, at least 90% branch coverage, package builds,
+installed-wheel behavior, and package metadata. The optional audit extra installs
+openpyxl 3.1.5; without it, three
+workbook regression tests are skipped. The separate handoff audit uses files
+supplied locally by the user.
 
 See [usage](docs/USAGE.md), [design](docs/DESIGN.md),
 [robustness fixes](docs/ROBUSTNESS_REVIEW.md), and the

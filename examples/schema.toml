@@ -1,0 +1,9 @@
+# Reusable schema for synthetic_valid.csv. Column names are case-sensitive.
+country = "country"
+period = "period"
+frequency = "month"
+counts = ["total_cases", "lab_confirmed"]
+key_columns = []
+missing_tokens = []
+# Enable subset checks only after documenting shared scope and definitions:
+# subset_basis = "Source definition and rationale go here"

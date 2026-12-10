@@ -1,13 +1,13 @@
 # Repository contents
 
 Source code is public on GitHub. The code license is MIT (LICENSE).
-A tagged prerelease has not been published.
-
-The original review archive also contained .gitignore; it was not present in
-the initial web upload.
+The `v0.1.1rc1` GitHub prerelease was published October 27, 2026. Current
+development is the unreleased `0.1.1rc2` stabilization candidate.
 
 | Path |
 | --- |
+| `.github/workflows/ci.yml` |
+| `.gitignore` |
 | `CHANGELOG.md` |
 | `LICENSE` |
 | `MANIFEST.in` |
@@ -22,6 +22,12 @@ the initial web upload.
 | `docs/SOURCES.md` |
 | `docs/USAGE.md` |
 | `docs/WALKTHROUGH.md` |
+| `docs/PUBLIC_WALKTHROUGH.md` |
+| `examples/cdc_measles/` (attributed CDC transcription, schema and expected report) |
+| `examples/schema.toml` |
+| `src/surveillanceqc/schema.py` |
+| `tests/test_schema.py` |
+| `tests/test_public_example.py` |
 | `examples/README.md` |
 | `examples/example-report.json` |
 | `examples/example-summary.txt` |
@@ -30,12 +36,14 @@ the initial web upload.
 | `pyproject.toml` |
 | `src/surveillanceqc/__init__.py` |
 | `src/surveillanceqc/__main__.py` |
+| `src/surveillanceqc/_version.py` |
 | `src/surveillanceqc/checks.py` |
 | `src/surveillanceqc/cli.py` |
 | `tests/test_checks.py` |
 | `tests/test_research_handoff.py` |
 | `tools/check_research_handoff.py` |
 
-All included CSVs are synthetic. No research datasets, workbooks, notebooks,
+Root-level example CSVs are synthetic; `examples/cdc_measles/annual.csv` is an
+attributed public CDC transcription. No private research datasets, workbooks, notebooks,
 manuscripts, generated research projections, full audit reports, build caches
 or environment files are included.

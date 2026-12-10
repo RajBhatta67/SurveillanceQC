@@ -1,4 +1,4 @@
-# Focused robustness review — candidate 0.1.1rc1
+# Focused robustness review — historical 0.1.1rc1 review
 
 Two reported defects were reproduced before editing. All original 36 tests
 passed while the defects were present, so passing that suite did not establish
@@ -54,9 +54,11 @@ Dependent operations behave as follows:
   strings are not declared numerically equal. Blank versus NA remains explicit
   missing equivalence; missing versus zero remains a difference.
 - Annual/monthly reconciliation skips a country-year/field if an operand is
-  invalid. It does not sum the remaining valid months and call that the total.
-  Missing-only monthly series remain undefined. Invalid rates are not counted
-  as missing rates. Missing annual operands also make arithmetic incomplete.
+  unusable. The rc2 stabilization extended this protection from invalid tokens
+  to missing monthly cells, so neither condition can create a partial sum that
+  is mistaken for a complete total. Missing-only monthly series remain undefined.
+  Invalid rates are not counted as missing rates. Missing annual operands also
+  make arithmetic incomplete.
 - A negative-discarded residual with unavailable operands records null agreement
   and analysis_complete=false, rather than manufacturing a match or mismatch.
 - The overall audit analysis_complete is false if any requested numeric/alignment
@@ -85,5 +87,6 @@ No research CSVs/workbooks, notebooks, manuscript files, generated research data
 projections or full research audit reports are part of the clean candidate.
 The private review bundle carries the audit reports separately. The single real
 finding discussed in WALKTHROUGH.md is an explanatory excerpt, not a bundled
-data fixture. No publication has occurred; code licensing, public name and
-broader Python-version checks remain review items.
+data fixture. The `v0.1.1rc1` GitHub prerelease was subsequently published on
+October 27, 2026 under MIT; no PyPI publication occurred. Broader Python-version
+checks are part of the rc2 stabilization work.
