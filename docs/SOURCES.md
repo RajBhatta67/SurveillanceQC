@@ -1,5 +1,11 @@
 # Official documentation assessment — 2026-10-26 (America/New_York)
 
+December 10, 2026 addition: the [public walkthrough](PUBLIC_WALKTHROUGH.md)
+uses an independently documented CDC annual-count transcription, not WHO data.
+Its [provenance](../examples/cdc_measles/README.md) records the source, values,
+manual transformation, scope and reuse assessment. The WHO assessment below
+remains historical and does not claim compatibility with a new WHO export.
+
 No WHO-specific column mapping or real-data fixture is implemented in v0.1.
 These sources establish reasons for caution, not compatibility with an unseen
 WHO workbook or the author's original research file.

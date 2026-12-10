@@ -27,6 +27,10 @@ is claimed.
 
 ## Try the synthetic example
 
+For a real public-data example requiring no private files, follow the
+[CDC audit walkthrough](docs/PUBLIC_WALKTHROUGH.md). It includes a frozen
+three-year transcription, provenance, a reusable schema, and expected JSON.
+
 ```sh
 python -m surveillanceqc examples/synthetic_valid.csv --format text
 ```

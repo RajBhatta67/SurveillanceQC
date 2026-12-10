@@ -3,7 +3,7 @@ recursive-include src *.py
 recursive-include tests *.py
 recursive-include tools *.py
 recursive-include docs *.md
-recursive-include examples *.csv *.json *.txt *.md
+recursive-include examples *.csv *.json *.txt *.md *.toml
 prune build
 prune dist
 global-exclude __pycache__ *.py[cod]

@@ -1,0 +1,30 @@
+{
+  "report_version": "1.1",
+  "tool_version": "0.1.1rc2",
+  "source": {
+    "name": "annual.csv",
+    "sha256": "f928c323bde24cbfb446ea04b13c98a4561f6ec6023f0f179b55599d8301fdd6"
+  },
+  "config": {
+    "country": "country",
+    "period": "year",
+    "counts": [
+      "cases"
+    ],
+    "frequency": "year",
+    "key_columns": [],
+    "missing_tokens": [],
+    "lab": "lab_confirmed",
+    "total": "total_cases",
+    "subset_basis": null
+  },
+  "rows_read": 3,
+  "analysis_complete": true,
+  "subset_check": "skipped_no_definition",
+  "subset_coverage": null,
+  "findings": [],
+  "summary": {
+    "error": 0,
+    "warning": 0
+  }
+}

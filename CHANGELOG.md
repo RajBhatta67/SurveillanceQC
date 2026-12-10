@@ -2,6 +2,9 @@
 
 ## 0.1.1rc2 — unreleased stabilization candidate
 
+- Add a reproducible CDC public-data walkthrough with provenance and frozen output.
+- Include TOML examples in source distributions.
+
 - Support strict TOML schema files with explicit CLI override precedence.
 - Add investigation guidance and record-number explanations to text reports.
 - Add five schema/CLI integration tests (57 tests total).
