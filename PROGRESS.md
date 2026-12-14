@@ -15,7 +15,7 @@ there is no PyPI release. Code and software documentation use the MIT license.
   `v0.1.1rc1` GitHub prerelease.
 - Stabilization fixes now prevent partial annual sums when a monthly value is
   missing, expose core subset coverage, and reject malformed handoff headers.
-- 52 tests pass locally on Python 3.11–3.15. CI covers the same range plus
+- CI covers Python 3.11–3.15 plus
   lint, formatting, a 90% branch-coverage floor, package building, metadata
   checks, installed-wheel tests, and a CLI smoke test.
 

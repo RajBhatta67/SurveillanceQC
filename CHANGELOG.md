@@ -2,12 +2,17 @@
 
 ## 0.1.1rc2 — unreleased stabilization candidate
 
+- Require both verification lists to cover each requested handoff input.
+- Report column drift and unmatched calendars. Compare annual totals only
+  with twelve distinct months and usable operands.
+- Mark empty subset coverage incomplete.
+
 - Add a reproducible CDC public-data walkthrough with provenance and frozen output.
 - Include TOML examples in source distributions.
 
 - Support strict TOML schema files with explicit CLI override precedence.
 - Add investigation guidance and record-number explanations to text reports.
-- Add five schema/CLI integration tests (57 tests total).
+- Add five schema/CLI integration tests.
 
 - Add automated testing on Python 3.11–3.15 plus lint, formatting, a 90% branch-
   coverage floor, package-build, metadata, installed-wheel, and CLI smoke checks.
@@ -18,7 +23,7 @@
 - Reject missing, blank, or duplicate headers in the local research-handoff adapter.
 - Use one package-version source, modern SPDX license metadata, Python 3.11+,
   current repository metadata, and clean build/ignore rules.
-- Add four regression tests (52 total) and refresh generated synthetic reports.
+- Add regression tests and refresh generated synthetic reports.
 
 ## 0.1.1rc1 — published October 27, 2026
 

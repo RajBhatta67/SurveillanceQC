@@ -102,7 +102,8 @@ These commands intentionally exit **1**, with **5 errors and 2 warnings**.
   Statistical patterns are not evidence that data are wrong. Passing checks does
   not establish accuracy, completeness, causal mechanisms or public-health validity.
 
-Only synthetic datasets are included. Research datasets, workbooks and full
+Examples include synthetic fixtures and three attributed CDC annual totals.
+Private research datasets, workbooks and full
 research audit reports are excluded. No WHO affiliation, external validation,
 adoption or impact is claimed.
 
@@ -113,7 +114,7 @@ python -m pip install -e ".[audit]"
 python -m unittest discover -s tests -v
 ```
 
-The suite currently contains **52 tests** and passes locally on Python 3.11–3.15.
+The suite includes regression tests for the CLI, public examples and handoff audit.
 GitHub Actions runs the same version matrix and separately
 checks formatting, lint, at least 90% branch coverage, package builds,
 installed-wheel behavior, and package metadata. The optional audit extra installs

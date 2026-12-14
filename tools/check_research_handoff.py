@@ -195,16 +195,17 @@ def index_rows(rows, frequency):
     return indexed, skipped
 
 
-def compare_rows(left, right, frequency):
+def compare_rows(left, right, frequency, *, allow_right_extras=False):
     a, skipped_left = index_rows(left, frequency)
     b, skipped_right = index_rows(right, frequency)
     shared = sorted(a.keys() & b.keys())
     differences, skipped_numbers = Counter(), []
     examples = []
-    # Empty input is a supported comparison, not an index error.
-    fields = sorted(
-        (set(left[0]) if left else set()) & (set(right[0]) if right else set()) - {"qc_period"}
-    )
+    left_fields = (set(left[0]) if left else set()) - {"qc_period"}
+    right_fields = (set(right[0]) if right else set()) - {"qc_period"}
+    fields = sorted(left_fields & right_fields)
+    left_only = sorted(left_fields - right_fields)
+    right_only = sorted(right_fields - left_fields)
     for identity in shared:
         for field in fields:
             v, w = a[identity][field], b[identity][field]
@@ -232,6 +233,10 @@ def compare_rows(left, right, frequency):
                     examples.append(dict(key=identity, column=field, left=v, right=w))
     return dict(
         shared_keys=len(shared),
+        shared_columns=fields,
+        left_only_columns=left_only,
+        right_only_columns=right_only,
+        right_extras_allowed=allow_right_extras,
         left_only_keys=sorted(a.keys() - b.keys()),
         right_only_keys=sorted(b.keys() - a.keys()),
         differences_by_column=dict(differences),
@@ -239,7 +244,9 @@ def compare_rows(left, right, frequency):
         skipped_left_records=skipped_left,
         skipped_right_records=skipped_right,
         skipped_numeric_comparisons=skipped_numbers,
-        analysis_complete=not (skipped_left or skipped_right or skipped_numbers),
+        analysis_complete=bool(shared)
+        and not (skipped_left or skipped_right or skipped_numbers or left_only)
+        and (allow_right_extras or not right_only),
     )
 
 
@@ -251,8 +258,18 @@ def reconcile_annual(yearly, monthly):
     for k, row in monthly_index.items():
         if 2012 <= int(k[1]) <= 2024:
             grouped[k[:2]].append(row)
+    annual_keys = {key(row, "year") for row in yearly}
+    missing_months = {}
+    for identity in sorted(annual_keys):
+        present = {int(key(m, "month")[2]) for m in grouped.get(identity, [])}
+        if len(present) != 12:
+            missing_months[identity] = sorted(set(range(1, 13)) - present)
+    unmatched = sorted(grouped.keys() - annual_keys)
     summary = dict(
-        analysis_complete=not (skipped_annual or skipped_monthly),
+        analysis_complete=bool(yearly)
+        and not (skipped_annual or skipped_monthly or missing_months or unmatched),
+        monthly_only_keys=unmatched,
+        incomplete_calendars=[dict(key=k, missing_months=v) for k, v in missing_months.items()],
         skipped_annual_records=skipped_annual,
         skipped_monthly_records=skipped_monthly,
     )
@@ -266,32 +283,38 @@ def reconcile_annual(yearly, monthly):
                 identity = key(row, "year")
                 cells = [parse_number(m[field], whole=True) for m in grouped[identity]]
                 annual = parse_number(row[field], whole=True)
+                if not cells:
+                    no_monthly += 1
+                    zeros_no_monthly += annual.status == "valid" and annual.value == 0
                 # Do not sum only valid entries if another entry is invalid:
                 # that would fabricate a partial total and a false mismatch.
-                if annual.status != "valid" or any(c.status != "valid" for c in cells):
+                if (
+                    identity in missing_months
+                    or annual.status != "valid"
+                    or any(c.status != "valid" for c in cells)
+                ):
                     skipped_comparisons.append(
                         dict(
                             key=identity,
                             field=field,
-                            reason="annual or monthly operand missing/invalid",
+                            reason="incomplete calendar"
+                            if identity in missing_months
+                            else "annual or monthly operand missing/invalid",
                         )
                     )
                     continue
                 values = [c.value for c in cells]
-                if not values:
-                    no_monthly += 1
-                    zeros_no_monthly += annual.value == 0
-                else:
-                    observed += 1
-                    # Retain negative source values in this descriptive sum.
-                    mismatches += annual.value != sum(values, Decimal(0))
+                observed += 1
+                # Retain negative source values in this descriptive sum.
+                mismatches += annual.value != sum(values, Decimal(0))
             fields[field] = dict(
                 observed_monthly_sums=observed,
                 unequal_available_monthly_sums=mismatches,
                 no_monthly_values=no_monthly,
                 annual_zero_without_monthly_values=zeros_no_monthly,
                 skipped_comparisons=skipped_comparisons,
-                analysis_complete=not skipped_comparisons,
+                analysis_complete=bool(observed)
+                and not (skipped_comparisons or unmatched or skipped_annual or skipped_monthly),
             )
             if skipped_comparisons:
                 summary["analysis_complete"] = False
@@ -415,21 +438,33 @@ def run(handoff, output, verify_workbook=False):
         raise ValueError("Output must be outside preserved handoff")
     if output.exists() and any(output.iterdir()):
         raise ValueError("Output directory must be new or empty")
-    output.mkdir(parents=True, exist_ok=True)
     before = {p.relative_to(root).as_posix(): sha(p) for p in root.rglob("*") if p.is_file()}
-    verified = []
+    required = {f"research_v6/{relative}" for relative, _, _ in SOURCES.values()}
+    if verify_workbook:
+        required.add(WORKBOOK_RELATIVE_PATH.as_posix())
+    verified = set()
     for line in (root / "SHA256SUMS.txt").read_text().splitlines():
         expected, name = line.split("  ", 1)
         if before.get(name) != expected:
             raise ValueError(f"Handoff hash mismatch: {name}")
-        verified.append(name)
+        if name in verified:
+            raise ValueError(f"Duplicate checksum entry: {name}")
+        verified.add(name)
     manifest = json.loads((root / "FILE_MANIFEST.json").read_text())
+    listed = set()
     for item in manifest["files"]:
+        if item["path"] in listed:
+            raise ValueError("Duplicate manifest entry: " + item["path"])
+        listed.add(item["path"])
         if (
             before.get(item["path"]) != item["sha256"]
             or (root / item["path"]).stat().st_size != item["bytes"]
         ):
             raise ValueError("Manifest mismatch: " + item["path"])
+    for label, entries in (("SHA256SUMS.txt", verified), ("FILE_MANIFEST.json", listed)):
+        if required - entries:
+            raise ValueError(f"{label} missing required inputs: {sorted(required - entries)}")
+    output.mkdir(parents=True, exist_ok=True)
     report = dict(
         tool_version=__version__,
         python_version=platform.python_version(),
@@ -448,6 +483,16 @@ def run(handoff, output, verify_workbook=False):
     for label, (relative, frequency, provenance) in SOURCES.items():
         source = root / "research_v6" / relative
         columns, rows = read_csv(source)
+        required_columns = {"iso3", "country", "year"}
+        if frequency == "month":
+            required_columns.update(("month", *MONTH_COUNTS))
+        else:
+            required_columns.update(YEAR_COUNTS)
+            required_columns.add("discarded_non_measles_rubella_cases_per_100000_total_population")
+        if required_columns - set(columns):
+            raise ValueError(
+                f"{label} missing required columns: {sorted(required_columns - set(columns))}"
+            )
         invalid = numeric_issues(rows)
         invalid_evidence.extend(dict(item, source=label) for item in invalid)
         normalized = normalize(columns, rows, frequency)
@@ -558,7 +603,7 @@ def run(handoff, output, verify_workbook=False):
                 basis=basis,
                 core_config=subset_core["config"],
                 analysis_complete=not invalid_operand_records,
-                coverage_complete=len(keep) == len(rows),
+                coverage_complete=bool(rows) and len(keep) == len(rows),
                 skipped_invalid_records=invalid_operand_records,
                 subset_violation_count=len(subset_findings),
                 subset_findings=subset_findings,
@@ -599,7 +644,7 @@ def run(handoff, output, verify_workbook=False):
         loaded["original_annual"], loaded["reference_annual"], "year"
     )
     report["comparisons"]["merged_monthly_fields"] = compare_rows(
-        loaded["original_monthly"], loaded["original_merged"], "month"
+        loaded["original_monthly"], loaded["original_merged"], "month", allow_right_extras=True
     )
     report["comparisons"]["original_vs_later_monthly"] = compare_rows(
         loaded["original_monthly"], loaded["later_monthly"], "month"

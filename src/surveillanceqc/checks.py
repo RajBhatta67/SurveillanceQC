@@ -102,7 +102,9 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
             report["subset_coverage"] = {
                 "rows_compared": subset_rows_compared,
                 "rows_not_compared": subset_rows_not_compared,
-                "complete": report["analysis_complete"] and subset_rows_not_compared == 0,
+                "complete": report["analysis_complete"]
+                and subset_rows_compared > 0
+                and subset_rows_not_compared == 0,
             }
         report["summary"] = {
             s: sum(f["severity"] == s for f in findings) for s in ("error", "warning")

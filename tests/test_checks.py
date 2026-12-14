@@ -184,6 +184,11 @@ class ChecksTest(unittest.TestCase):
             },
         )
 
+    def test_header_only_has_no_subset_coverage(self):
+        report = self.check(HEADER, Config(subset_basis="synthetic"))
+        self.assertFalse(report["subset_coverage"]["complete"])
+        self.assertEqual(self.codes(report), ["NO_OBSERVATIONS"])
+
     def test_subset_coverage_is_incomplete_when_schema_blocks_analysis(self):
         r = self.check(
             "country,period\nA,2024-01\n",

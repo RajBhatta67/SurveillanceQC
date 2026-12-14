@@ -11,12 +11,12 @@ implementation, tests, documentation, and review; see README.md.
 
 The rc2 stabilization candidate adds regression coverage for subset-check
 completeness, missing monthly operands during annual reconciliation, and malformed
-handoff headers. The 52-test suite passes locally on Python 3.11–3.15. CI is
-configured for the same range, lint, formatting, package builds, metadata,
+handoff headers. CI is
+configured for Python 3.11–3.15, lint, formatting, package builds, metadata,
 installed-wheel tests, a 90% branch-coverage floor, and a CLI smoke test.
 
-The repository contains code, tests, documentation and synthetic examples.
-Research data, workbooks, notebooks, manuscripts and full real-data audit reports
+The repository includes synthetic examples and a three-row public CDC example
+with its expected report. Private research data, workbooks, notebooks, manuscripts and full research audit reports
 are excluded. See RESEARCH_DATA_CHECK.md for the historical audit assessment.
 
 Before publishing rc2 or a stable release, require passing CI and review the exact

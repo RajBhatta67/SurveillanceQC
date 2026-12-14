@@ -102,6 +102,20 @@ class HandoffTest(unittest.TestCase):
 
     def test_empty_comparison(self):
         self.assertEqual(audit.compare_rows([], [], "month")["shared_keys"], 0)
+        self.assertFalse(audit.compare_rows([], [], "month")["analysis_complete"])
+
+    def test_column_drift_and_merged_context(self):
+        row = self.synthetic_row("month")
+        truncated = row.copy()
+        del truncated["country"]
+        result = audit.compare_rows([row], [truncated], "month", allow_right_extras=True)
+        self.assertFalse(result["analysis_complete"])
+        self.assertEqual(result["left_only_columns"], ["country"])
+        merged = dict(row, annual_context="extra")
+        self.assertFalse(audit.compare_rows([row], [merged], "month")["analysis_complete"])
+        result = audit.compare_rows([row], [merged], "month", allow_right_extras=True)
+        self.assertTrue(result["analysis_complete"])
+        self.assertEqual(result["right_only_columns"], ["annual_context"])
 
     @staticmethod
     def synthetic_row(frequency):
@@ -115,11 +129,38 @@ class HandoffTest(unittest.TestCase):
             row["discarded_non_measles_rubella_cases_per_100000_total_population"] = "1.25"
         return row
 
+    def calendar(self):
+        return [dict(self.synthetic_row("month"), month=str(m)) for m in range(1, 13)]
+
+    def test_only_complete_calendar_can_produce_a_mismatch(self):
+        annual = self.synthetic_row("year")
+        months = self.calendar()
+        full = audit.reconcile_annual([annual], months)
+        self.assertTrue(full["analysis_complete"])
+        self.assertEqual(full["measles"]["measles_total"]["unequal_available_monthly_sums"], 1)
+        for absent in (1, 6, 12):
+            rows = [r for r in months if int(r["month"]) != absent]
+            result = audit.reconcile_annual([annual], rows)
+            self.assertFalse(result["analysis_complete"])
+            self.assertEqual(result["incomplete_calendars"][0]["missing_months"], [absent])
+            self.assertEqual(result["measles"]["measles_total"]["observed_monthly_sums"], 0)
+
+    def test_unpaired_years_are_visible(self):
+        annual = dict(self.synthetic_row("year"), measles_total="0")
+        result = audit.reconcile_annual([annual], [])
+        self.assertFalse(result["analysis_complete"])
+        self.assertEqual(
+            result["measles"]["measles_total"]["annual_zero_without_monthly_values"], 1
+        )
+        result = audit.reconcile_annual([], self.calendar())
+        self.assertFalse(result["analysis_complete"])
+        self.assertEqual(result["monthly_only_keys"], [("ZZZ", "2024")])
+
     def test_reconciliation_skips_entire_invalid_monthly_sum(self):
         annual = self.synthetic_row("year")
         valid = self.synthetic_row("month")
         invalid = dict(valid, month="2", measles_total="oops")
-        result = audit.reconcile_annual([annual], [valid, invalid])
+        result = audit.reconcile_annual([annual], [valid, invalid, *self.calendar()[2:]])
         self.assertFalse(result["analysis_complete"])
         totals = result["measles"]["measles_total"]
         self.assertEqual(totals["observed_monthly_sums"], 0)
@@ -130,7 +171,7 @@ class HandoffTest(unittest.TestCase):
         annual = self.synthetic_row("year")
         valid = self.synthetic_row("month")
         missing = dict(valid, month="2", measles_total="")
-        result = audit.reconcile_annual([annual], [valid, missing])
+        result = audit.reconcile_annual([annual], [valid, missing, *self.calendar()[2:]])
         self.assertFalse(result["analysis_complete"])
         totals = result["measles"]["measles_total"]
         self.assertEqual(totals["observed_monthly_sums"], 0)
@@ -156,6 +197,68 @@ class HandoffTest(unittest.TestCase):
         self.assertEqual(stats["discarded_present_rate_missing"], 0)
         self.assertEqual(stats["invalid_numeric_cells"], 1)
         self.assertFalse(result["analysis_complete"])
+
+    def test_every_input_must_be_verified_before_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, output = Path(tmp) / "handoff", Path(tmp) / "out"
+            records = []
+            for path, freq, _ in audit.SOURCES.values():
+                target = root / "research_v6" / path
+                row = self.synthetic_row(freq)
+                audit.write_csv(target, list(row), [row])
+                records.append(
+                    dict(
+                        path=target.relative_to(root).as_posix(),
+                        sha256=audit.sha(target),
+                        bytes=target.stat().st_size,
+                    )
+                )
+            for checksums, manifest, workbook, reason in (
+                ([], [], False, "SHA256SUMS"),
+                (records[:-1], records, False, "SHA256SUMS"),
+                (records, records[:-1], False, "FILE_MANIFEST"),
+                (records, records, True, "SHA256SUMS"),
+                (records * 2, records, False, "Duplicate checksum"),
+                (records, records * 2, False, "Duplicate manifest"),
+            ):
+                audit.write_json(root / "FILE_MANIFEST.json", dict(files=manifest))
+                (root / "SHA256SUMS.txt").write_text(
+                    "".join(r["sha256"] + "  " + r["path"] + "\n" for r in checksums)
+                )
+                with self.assertRaisesRegex(ValueError, reason):
+                    audit.run(root, output, verify_workbook=workbook)
+                self.assertFalse(output.exists())
+
+    def test_full_calendar_handoff_and_dropped_column(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "handoff"
+            for dropped in (False, True):
+                records = []
+                for label, (path, freq, _) in audit.SOURCES.items():
+                    target = root / "research_v6" / path
+                    rows = self.calendar() if freq == "month" else [self.synthetic_row(freq)]
+                    if dropped and label == "reference_monthly":
+                        for row in rows:
+                            del row["country"]
+                    audit.write_csv(target, list(rows[0]), rows)
+                    records.append(
+                        dict(
+                            path=target.relative_to(root).as_posix(),
+                            sha256=audit.sha(target),
+                            bytes=target.stat().st_size,
+                        )
+                    )
+                audit.write_json(root / "FILE_MANIFEST.json", dict(files=records))
+                (root / "SHA256SUMS.txt").write_text(
+                    "".join(r["sha256"] + "  " + r["path"] + "\n" for r in records)
+                )
+                if dropped:
+                    with self.assertRaisesRegex(ValueError, "reference_monthly.*country"):
+                        audit.run(root, Path(tmp) / "dropped")
+                else:
+                    result = audit.run(root, Path(tmp) / "full")
+                    self.assertTrue(result["analysis_complete"])
+                    self.assertTrue(result["originals_unchanged"])
 
     def test_full_synthetic_audit_with_invalid_tokens_finishes_and_preserves_sources(self):
         with tempfile.TemporaryDirectory() as tmp:

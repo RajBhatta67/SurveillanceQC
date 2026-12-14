@@ -42,6 +42,22 @@ date. Core INVALID_COUNT/INVALID_PERIOD findings continue to be produced.
 
 Dependent operations behave as follows:
 
+- Both checksum lists must cover all six input CSVs and the workbook when
+  requested. Duplicate entries and omitted inputs stop verification before
+  output creation. Matching supplied hashes establishes internal consistency.
+  Authenticity depends on how the manifests were obtained.
+- Reference and workbook comparisons report columns unique to either side.
+  Unexpected differences or zero shared keys mark alignment incomplete.
+  The merged monthly comparison permits extra right-hand context columns
+  and lists them separately. Missing required input columns stop the audit.
+- Annual reconciliation requires January through December for each country-year
+  in the 2012–2024 comparison. See `incomplete_calendars` for missing months
+  and `monthly_only_keys` for unmatched years. Partial calendars are skipped
+  and make the audit incomplete even when all available counts are valid.
+  Historical results in RESEARCH_DATA_CHECK.md used available months.
+- Subset coverage requires at least one compared record. A header-only file
+  still yields a warning and reports incomplete subset coverage.
+
 - Eligibility excludes invalid operands or keys; the subset report lists
   skipped_invalid_records and sets analysis_complete=false. coverage_complete
   separately says whether every source record was eligible; ordinary missing or
