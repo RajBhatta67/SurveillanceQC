@@ -26,11 +26,27 @@ class Config:
     total: str = "total_cases"
     subset_basis: str | None = None
     missing_by_column: dict[str, tuple[str, ...]] | None = None
+    year_column: str | None = None
+    month_column: str | None = None
+
+    @property
+    def period_columns(self):
+        return (self.year_column, self.month_column) if self.year_column else (self.period,)
 
     def __post_init__(self):
         if self.frequency not in ("month", "year"):
             raise ValueError("frequency must be month or year")
-        columns = (self.country, self.period, *self.key_columns, *self.counts)
+        if self.year_column is not None or self.month_column is not None:
+            if (
+                not self.year_column
+                or not self.month_column
+                or self.frequency != "month"
+                or self.period != "period"
+            ):
+                raise ValueError(
+                    "Specify both year_column and month_column for monthly data without a separate period mapping"
+                )
+        columns = (self.country, *self.period_columns, *self.key_columns, *self.counts)
         for name, markers in (self.missing_by_column or {}).items():
             if (
                 name not in columns
@@ -75,7 +91,11 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
     OSError/UnicodeError are operational failures handled by the CLI. Malformed
     CSV and schema problems are findings. Blank physical lines are ignored by csv.
     """
-    cfg = config or Config()
+    return _audit(path, config or Config())
+
+
+def _audit(path, cfg, collect=None):
+    """Optionally collect validated rows from the same bytes that were hashed."""
     raw = Path(path).read_bytes()
     findings = []
     report = {
@@ -92,9 +112,15 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
         "findings": findings,
     }
     subset_rows_compared = 0
+    if not cfg.year_column:
+        report["config"].pop("year_column")
+        report["config"].pop("month_column")
     subset_rows_not_compared = 0
 
     def add(code, severity, message, rows=(), columns=(), **context):
+        if collect is not None and code == "MISSING_COUNT":
+            collect.missing[columns[0]] += 1
+            return
         findings.append(
             dict(
                 code=code,
@@ -139,7 +165,7 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
             )
             report["analysis_complete"] = False
             return finish()
-        required = (cfg.country, cfg.period, *cfg.key_columns, *cfg.counts)
+        required = (cfg.country, *cfg.period_columns, *cfg.key_columns, *cfg.counts)
         absent = [c for c in required if c not in header]
         if absent:
             add(
@@ -157,7 +183,7 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
         markers = cfg.missing_by_column or {}
         missing = {}
         for col in required:
-            defaults = cfg.missing_tokens if col in (*cfg.counts, cfg.period) else ()
+            defaults = cfg.missing_tokens if col in (*cfg.counts, *cfg.period_columns) else ()
             missing[col] = {"", *(t.strip() for t in markers.get(col, defaults))}
         for row_number, cells in enumerate(reader, start=2):
             report["rows_read"] += 1
@@ -189,26 +215,34 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
                         [row_number],
                         [col],
                     )
-            period = (
-                None
-                if row[cfg.period].strip() in missing[cfg.period]
-                else _period_index(row[cfg.period], cfg.frequency)
-            )
-            if row[cfg.period].strip() in missing[cfg.period]:
+            absent_period = [c for c in cfg.period_columns if row[c].strip() in missing[c]]
+            if cfg.year_column:
+                month = row[cfg.month_column]
+                value = (
+                    f"{row[cfg.year_column]}-{month.zfill(2)}"
+                    if re.fullmatch("[0-9]{1,2}", month)
+                    else ""
+                )
+            else:
+                value = row[cfg.period]
+            period = None if absent_period else _period_index(value, cfg.frequency)
+            if absent_period:
                 add(
                     "MISSING_PERIOD",
                     "error",
                     "Reporting period is missing.",
                     [row_number],
-                    [cfg.period],
+                    absent_period,
                 )
             elif period is None:
                 add(
                     "INVALID_PERIOD",
                     "error",
-                    "Period must be YYYY-MM (month) or YYYY (year), as configured.",
+                    "Expected a four-digit year and month 1 to 12."
+                    if cfg.year_column
+                    else "Period must be YYYY-MM (month) or YYYY (year), as configured.",
                     [row_number],
-                    [cfg.period],
+                    cfg.period_columns,
                 )
             group = tuple(row[c] for c in group_columns)
             if not key_valid or period is None:
@@ -235,7 +269,7 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
                         "error",
                         "Repeated configured identity and reporting period; review strata or revisions.",
                         [first_record, row_number],
-                        [*group_columns, cfg.period],
+                        [*group_columns, *cfg.period_columns],
                         differing_count_tokens=[
                             col
                             for col, old, new in zip(
@@ -285,8 +319,20 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
                     )
                 else:
                     numbers[col] = number
+            if collect is not None and key_valid and period is not None:
+                for col in cfg.counts:
+                    if row[col].strip() in missing[col]:
+                        numbers[col] = None
+                collect.rows.setdefault(
+                    (*group, _format_period(period, cfg.frequency)), (row_number, numbers)
+                )
             if cfg.subset_basis is not None:
-                if key_valid and period is not None and {cfg.lab, cfg.total} <= numbers.keys():
+                if (
+                    key_valid
+                    and period is not None
+                    and numbers.get(cfg.lab) is not None
+                    and numbers.get(cfg.total) is not None
+                ):
                     subset_rows_compared += 1
                     if numbers[cfg.lab] > numbers[cfg.total]:
                         add(
@@ -310,7 +356,7 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
                         "Rejected dates may account for this gap."
                         if group in uncertain
                         else "No valid record covers these periods. Confirm the reporting schedule.",
-                        columns=[*group_columns, cfg.period],
+                        columns=[*group_columns, *cfg.period_columns],
                         group=dict(zip(group_columns, group, strict=True)),
                         first_missing=_format_period(previous + 1, cfg.frequency),
                         last_missing=_format_period(current - 1, cfg.frequency),

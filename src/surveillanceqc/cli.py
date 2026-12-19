@@ -7,6 +7,8 @@ from pathlib import Path
 
 from . import __version__
 from .checks import Config, check_csv
+from .compare import compare_csv, render_comparison
+from .html_report import render_html
 from .schema import load_schema
 
 GUIDANCE = {
@@ -65,11 +67,19 @@ def render_text(report: dict) -> str:
 
 
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    mode = argv.pop(0) if argv and argv[0] in ("compare", "zeros") else "check"
     parser = argparse.ArgumentParser(
-        description="Check aggregate count CSVs without changing data."
+        description="Audit a CSV. Also available: compare OLD NEW and zeros MONTHLY ANNUAL."
     )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("csv", type=Path)
+    if mode != "check":
+        parser.add_argument("second", type=Path)
+    if mode == "zeros":
+        parser.add_argument("--annual-period", default="year")
+    parser.add_argument("--year-column")
+    parser.add_argument("--month-column")
     parser.add_argument(
         "--output", type=Path, help="Create a new UTF-8 report file. Existing paths are refused."
     )
@@ -100,12 +110,21 @@ def main(argv=None) -> int:
         "--subset-basis",
         help="Enable lab <= total ONLY with documented subset and same scope; record rationale/source here.",
     )
-    parser.add_argument("--format", choices=["json", "text"], default="json")
+    parser.add_argument("--format", choices=["json", "text", "html"], default="json")
     parser.add_argument("--fail-on", choices=["error", "warning"], default="error")
     args = parser.parse_args(argv)
     try:
         values = load_schema(args.config) if args.config else {}
-        for name in ("country", "period", "frequency", "lab", "total", "subset_basis"):
+        for name in (
+            "country",
+            "period",
+            "frequency",
+            "lab",
+            "total",
+            "subset_basis",
+            "year_column",
+            "month_column",
+        ):
             value = getattr(args, name)
             if value is not None:
                 values[name] = value
@@ -123,15 +142,22 @@ def main(argv=None) -> int:
                 "surveillanceqc: subset check disabled because subset_basis is absent",
                 file=sys.stderr,
             )
-        report = check_csv(args.csv, cfg)
+        report = (
+            check_csv(args.csv, cfg)
+            if mode == "check"
+            else compare_csv(
+                args.csv, args.second, cfg, annual_period=getattr(args, "annual_period", None)
+            )
+        )
     except (ValueError, OSError, UnicodeError) as error:
         print(f"surveillanceqc: {error}", file=sys.stderr)
         return 2
-    output = (
-        json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
-        if args.format == "json"
-        else render_text(report)
-    )
+    if args.format == "json":
+        output = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    elif args.format == "html":
+        output = render_html(report)
+    else:
+        output = render_text(report) if mode == "check" else render_comparison(report)
     try:
         if args.output:
             with args.output.open("x", encoding="utf-8", newline="") as destination:
