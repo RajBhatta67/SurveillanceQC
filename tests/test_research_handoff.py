@@ -1,10 +1,14 @@
 """Synthetic tests for the new handoff adapter; no private data are bundled."""
 
+import contextlib
 import importlib.util
+import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     "handoff_audit", Path(__file__).resolve().parents[1] / "tools/check_research_handoff.py"
@@ -229,6 +233,29 @@ class HandoffTest(unittest.TestCase):
                     audit.run(root, output, verify_workbook=workbook)
                 self.assertFalse(output.exists())
 
+    def test_unmatched_records_in_either_direction(self):
+        months = self.calendar()
+        for left, right in [(months, months[:1]), (months[:1], months)]:
+            self.assertFalse(audit.compare_rows(left, right, "month")["analysis_complete"])
+
+    def test_partial_year_lower_bound_is_conditional(self):
+        months = self.calendar()[:-1]
+        annual = self.synthetic_row("year")
+        for total, expected in [("5", 1), ("33", 0), ("35", 0), ("NA", 0)]:
+            r = audit.reconcile_annual([dict(annual, measles_total=total)], months)
+            field = r["measles"]["measles_total"]
+            self.assertFalse(r["analysis_complete"])
+            self.assertEqual(field["full_year_mismatches"], [])
+            conflicts = field["conditional_lower_bound_conflicts"]
+            self.assertEqual(len(conflicts), expected)
+            if expected:
+                self.assertEqual(conflicts[0]["observed_sum"], "33")
+                self.assertEqual(conflicts[0]["key"], ("ZZZ", "2024"))
+        for token in ("-1", "oops"):
+            months[0]["measles_total"] = token
+            r = audit.reconcile_annual([annual], months)
+            self.assertEqual(r["measles"]["measles_total"]["conditional_lower_bound_conflicts"], [])
+
     def test_full_calendar_handoff_and_dropped_column(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "handoff"
@@ -237,6 +264,8 @@ class HandoffTest(unittest.TestCase):
                 for label, (path, freq, _) in audit.SOURCES.items():
                     target = root / "research_v6" / path
                     rows = self.calendar() if freq == "month" else [self.synthetic_row(freq)]
+                    if freq == "year":
+                        rows[0]["discarded_cases"] = "-5"
                     if dropped and label == "reference_monthly":
                         for row in rows:
                             del row["country"]
@@ -250,7 +279,7 @@ class HandoffTest(unittest.TestCase):
                     )
                 audit.write_json(root / "FILE_MANIFEST.json", dict(files=records))
                 (root / "SHA256SUMS.txt").write_text(
-                    "".join(r["sha256"] + "  " + r["path"] + "\n" for r in records)
+                    "".join(r["sha256"].upper() + " *./" + r["path"] + "\n" for r in records)
                 )
                 if dropped:
                     with self.assertRaisesRegex(ValueError, "reference_monthly.*country"):
@@ -259,6 +288,24 @@ class HandoffTest(unittest.TestCase):
                     result = audit.run(root, Path(tmp) / "full")
                     self.assertTrue(result["analysis_complete"])
                     self.assertTrue(result["originals_unchanged"])
+                    self.assertEqual(result["finding_counts"]["annual_mismatches"], 8)
+                    field = result["annual_monthly_2012_2024"]["measles"]["measles_total"]
+                    self.assertEqual(field["full_year_mismatches"][0]["monthly_sum"], "36")
+                    investigation = result["investigation"]
+                    self.assertEqual(investigation["original_annual"]["negative_cells"], 1)
+                    self.assertEqual(investigation["annual_negative_residual_matches"], 1)
+                    self.assertEqual(
+                        investigation["all_annual_residuals"], dict(evaluated=1, matches=1)
+                    )
+                    argv = ["audit", "--handoff", str(root), "--output", str(Path(tmp) / "cli")]
+                    with (
+                        patch.object(sys, "argv", argv),
+                        contextlib.redirect_stdout(io.StringIO()) as out,
+                    ):
+                        self.assertEqual(audit.main(), 1)
+                        self.assertIn('"annual_mismatches": 8', out.getvalue())
+                    with patch.object(sys, "argv", argv), contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(audit.main(), 2)
 
     def test_full_synthetic_audit_with_invalid_tokens_finishes_and_preserves_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -270,6 +317,9 @@ class HandoffTest(unittest.TestCase):
                     row["measles_clinical"] = "oops"
                 if label == "original_annual":
                     row["discarded_cases"] = "NaN"
+                if label == "reference_monthly":
+                    row["measles_lab_confirmed"] = "50"
+                    row["rubella_total"] = "NA"
                 if label == "later_monthly":
                     row["year"] = "not-a-year"
                 target = root / "research_v6" / path
@@ -289,6 +339,12 @@ class HandoffTest(unittest.TestCase):
             self.assertFalse(result["analysis_complete"])
             self.assertTrue(result["originals_unchanged"])
             self.assertEqual(result["invalid_numeric_cells"], 3)
+            self.assertEqual(result["finding_counts"]["subset_violations"], 1)
+            self.assertEqual(result["finding_counts"]["component_mismatches"], 1)
+            self.assertFalse(
+                result["sources"]["reference_monthly"]["subset"]["rubella"]["analysis_complete"]
+            )
+            self.assertEqual(result["investigation"]["reference_monthly"]["negative_cells"], 0)
             invalid = json.loads((output / "evidence/invalid_numeric_values.json").read_text())
             self.assertEqual({r["value"] for r in invalid}, {"oops", "NaN", "not-a-year"})
             source = result["sources"]["original_monthly"]

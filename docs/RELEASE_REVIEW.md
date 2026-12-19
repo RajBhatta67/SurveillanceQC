@@ -13,7 +13,7 @@ The rc2 stabilization candidate adds regression coverage for subset-check
 completeness, missing monthly operands during annual reconciliation, and malformed
 handoff headers. CI is
 configured for Python 3.11–3.15, lint, formatting, package builds, metadata,
-installed-wheel tests, a 90% branch-coverage floor, and a CLI smoke test.
+installed-wheel tests, a 90% combined coverage floor, and a CLI smoke test.
 
 The repository includes synthetic examples and a three-row public CDC example
 with its expected report. Private research data, workbooks, notebooks, manuscripts and full research audit reports

@@ -1,5 +1,5 @@
 {
-  "report_version": "1.1",
+  "report_version": "1.2",
   "tool_version": "0.1.1rc2",
   "source": {
     "name": "synthetic_issues.csv",
@@ -17,14 +17,15 @@
     "missing_tokens": [],
     "lab": "lab_confirmed",
     "total": "total_cases",
-    "subset_basis": "Synthetic fixture: lab cases are included in total for the same fictional population, disease and month; see examples/README.md"
+    "subset_basis": "Synthetic fixture: lab cases are included in total for the same fictional population, disease and month; see examples/README.md",
+    "missing_by_column": null
   },
   "rows_read": 7,
-  "analysis_complete": true,
+  "analysis_complete": false,
   "subset_check": "enabled_by_user",
   "subset_coverage": {
-    "rows_compared": 4,
-    "rows_not_compared": 3,
+    "rows_compared": 3,
+    "rows_not_compared": 4,
     "complete": false
   },
   "findings": [
@@ -40,7 +41,9 @@
         "country",
         "period"
       ],
-      "context": {}
+      "context": {
+        "differing_count_tokens": []
+      }
     },
     {
       "code": "MISSING_COUNT",
@@ -106,7 +109,7 @@
     {
       "code": "PERIOD_GAP",
       "severity": "warning",
-      "message": "Interior period(s) absent; confirm the expected reporting schedule.",
+      "message": "No valid record covers these periods. Confirm the reporting schedule.",
       "rows": [],
       "columns": [
         "country",

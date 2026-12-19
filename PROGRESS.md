@@ -16,7 +16,7 @@ there is no PyPI release. Code and software documentation use the MIT license.
 - Stabilization fixes now prevent partial annual sums when a monthly value is
   missing, expose core subset coverage, and reject malformed handoff headers.
 - CI covers Python 3.11–3.15 plus
-  lint, formatting, a 90% branch-coverage floor, package building, metadata
+  lint, formatting, a 90% combined coverage floor, package building, metadata
   checks, installed-wheel tests, and a CLI smoke test.
 
 ## Resume

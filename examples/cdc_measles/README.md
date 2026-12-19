@@ -19,7 +19,7 @@ columns `year` and `cases`, and adds the constant geographic label
 The table above is the transcription ledger; no original webpage bytes or
 source-download checksum are claimed. `report.json` hashes the local CSV only.
 
-Units: reported measles cases in the U.S., including international visitors,
+Units: confirmed measles cases reported in the U.S., including international visitors,
 not specimens, laboratory tests, or incidence per population. CDC assigns cases
 to years using epidemiological weeks of rash onset, which can cross calendar
 year boundaries. The schema validates the supplied year label, not onset dates.

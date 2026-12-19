@@ -1,5 +1,5 @@
 {
-  "report_version": "1.1",
+  "report_version": "1.2",
   "tool_version": "0.1.1rc2",
   "source": {
     "name": "annual.csv",
@@ -16,7 +16,8 @@
     "missing_tokens": [],
     "lab": "lab_confirmed",
     "total": "total_cases",
-    "subset_basis": null
+    "subset_basis": null,
+    "missing_by_column": null
   },
   "rows_read": 3,
   "analysis_complete": true,

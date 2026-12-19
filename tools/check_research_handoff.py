@@ -11,6 +11,7 @@ import hashlib
 import json
 import platform
 import re
+import sys
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -245,6 +246,7 @@ def compare_rows(left, right, frequency, *, allow_right_extras=False):
         skipped_right_records=skipped_right,
         skipped_numeric_comparisons=skipped_numbers,
         analysis_complete=bool(shared)
+        and a.keys() == b.keys()
         and not (skipped_left or skipped_right or skipped_numbers or left_only)
         and (allow_right_extras or not right_only),
     )
@@ -277,13 +279,16 @@ def reconcile_annual(yearly, monthly):
         fields = {}
         for category in COMPONENTS:
             field = f"{disease}_{category}"
-            no_monthly = zeros_no_monthly = mismatches = observed = 0
+            no_monthly = zeros_no_monthly = observed = 0
+            mismatches = []
+            conflicts = []
             skipped_comparisons = []
             for row in yearly:
                 identity = key(row, "year")
                 cells = [parse_number(m[field], whole=True) for m in grouped[identity]]
                 annual = parse_number(row[field], whole=True)
-                if not cells:
+                valid = [c.value for c in cells if c.status == "valid"]
+                if not valid:
                     no_monthly += 1
                     zeros_no_monthly += annual.status == "valid" and annual.value == 0
                 # Do not sum only valid entries if another entry is invalid:
@@ -293,6 +298,24 @@ def reconcile_annual(yearly, monthly):
                     or annual.status != "valid"
                     or any(c.status != "valid" for c in cells)
                 ):
+                    if (
+                        annual.status == "valid"
+                        and annual.value >= 0
+                        and valid
+                        and all(v >= 0 for v in valid)
+                        and all(c.status != "invalid" for c in cells)
+                        and sum(valid, Decimal(0)) > annual.value
+                    ):
+                        conflicts.append(
+                            dict(
+                                key=identity,
+                                field=field,
+                                annual=str(annual.value),
+                                observed_sum=str(sum(valid, Decimal(0))),
+                                months_observed=len(valid),
+                                assumption="All remaining months are nonnegative and the annual scope matches.",
+                            )
+                        )
                     skipped_comparisons.append(
                         dict(
                             key=identity,
@@ -306,10 +329,21 @@ def reconcile_annual(yearly, monthly):
                 values = [c.value for c in cells]
                 observed += 1
                 # Retain negative source values in this descriptive sum.
-                mismatches += annual.value != sum(values, Decimal(0))
+                total = sum(values, Decimal(0))
+                if annual.value != total:
+                    mismatches.append(
+                        dict(
+                            key=identity,
+                            field=field,
+                            annual=str(annual.value),
+                            monthly_sum=str(total),
+                        )
+                    )
             fields[field] = dict(
                 observed_monthly_sums=observed,
-                unequal_available_monthly_sums=mismatches,
+                unequal_available_monthly_sums=len(mismatches),
+                full_year_mismatches=mismatches,
+                conditional_lower_bound_conflicts=conflicts,
                 no_monthly_values=no_monthly,
                 annual_zero_without_monthly_values=zeros_no_monthly,
                 skipped_comparisons=skipped_comparisons,
@@ -443,14 +477,20 @@ def run(handoff, output, verify_workbook=False):
     if verify_workbook:
         required.add(WORKBOOK_RELATIVE_PATH.as_posix())
     verified = set()
-    for line in (root / "SHA256SUMS.txt").read_text().splitlines():
-        expected, name = line.split("  ", 1)
-        if before.get(name) != expected:
+    for line in (root / "SHA256SUMS.txt").read_text(encoding="utf-8-sig").splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](.+)", line)
+        if not match:
+            raise ValueError("Invalid SHA256SUMS entry")
+        expected, name = match.groups()
+        name = name.removeprefix("./")
+        if before.get(name) != expected.lower():
             raise ValueError(f"Handoff hash mismatch: {name}")
         if name in verified:
             raise ValueError(f"Duplicate checksum entry: {name}")
         verified.add(name)
-    manifest = json.loads((root / "FILE_MANIFEST.json").read_text())
+    manifest = json.loads((root / "FILE_MANIFEST.json").read_text(encoding="utf-8-sig"))
     listed = set()
     for item in manifest["files"]:
         if item["path"] in listed:
@@ -472,6 +512,9 @@ def run(handoff, output, verify_workbook=False):
         evidence="fresh checks on supplied files, not a rerun of research estimates",
         sha256_entries_verified=len(verified),
         manifest_entries_verified=len(manifest["files"]),
+        files_outside_both_lists=sorted(
+            before.keys() - verified - listed - {"SHA256SUMS.txt", "FILE_MANIFEST.json"}
+        ),
         sources={},
         conversions=[],
         comparisons={},
@@ -505,6 +548,7 @@ def run(handoff, output, verify_workbook=False):
             counts=counts,
             frequency=frequency,
             missing_tokens=("NA",),
+            missing_by_column={"iso3": ("NA",)},
         )
         core = check_csv(destination, cfg)
         write_json(output / "reports" / f"{label}.json", core)
@@ -579,6 +623,7 @@ def run(handoff, output, verify_workbook=False):
                 frequency=frequency,
                 counts=tuple(f"{disease}_{c}" for c in COMPONENTS),
                 missing_tokens=("NA",),
+                missing_by_column={"iso3": ("NA",)},
                 lab=f"{disease}_lab_confirmed",
                 total=f"{disease}_total",
                 subset_basis=basis,
@@ -602,7 +647,9 @@ def run(handoff, output, verify_workbook=False):
                 skipped_rows=len(rows) - len(keep),
                 basis=basis,
                 core_config=subset_core["config"],
-                analysis_complete=not invalid_operand_records,
+                analysis_complete=bool(keep)
+                and len(keep) == len(rows)
+                and subset_core["analysis_complete"],
                 coverage_complete=bool(rows) and len(keep) == len(rows),
                 skipped_invalid_records=invalid_operand_records,
                 subset_violation_count=len(subset_findings),
@@ -629,6 +676,9 @@ def run(handoff, output, verify_workbook=False):
                 )
             }
             info["subset"][disease]["sum_identity_mismatches"] = len(sum_mismatches)
+        info["audit_analysis_complete"] &= all(
+            s["analysis_complete"] for s in info["subset"].values()
+        )
         report["sources"][label] = info
         loaded[label] = rows
     write_csv(
@@ -661,9 +711,10 @@ def run(handoff, output, verify_workbook=False):
             countries_with_negatives=sorted({r["iso3"] for r in negatives}),
         )
     residual_rows = []
+    residual_checked = residual_matches = 0
     for i, row in enumerate(loaded["original_annual"], start=2):
         discarded = number(row["discarded_cases"], whole=True)
-        if discarded is not None and discarded < 0:
+        if discarded is not None:
             values = [
                 number(row[c], whole=True)
                 for c in ("total_suspected_measles_rubella_cases", "measles_total", "rubella_total")
@@ -671,17 +722,27 @@ def run(handoff, output, verify_workbook=False):
             residual = (
                 values[0] - values[1] - values[2] if all(v is not None for v in values) else None
             )
+            if residual is not None:
+                residual_checked += 1
+                residual_matches += residual == discarded
+            if discarded >= 0:
+                continue
             residual_rows.append(
                 dict(
                     source_record=i,
                     iso3=row["iso3"],
                     year=row["year"],
                     discarded=row["discarded_cases"],
-                    suspected_minus_both_disease_totals=str(residual),
+                    suspected_minus_both_disease_totals=str(residual)
+                    if residual is not None
+                    else None,
                     matches_residual=discarded == residual if residual is not None else None,
                     analysis_complete=residual is not None,
                 )
             )
+    report["investigation"]["all_annual_residuals"] = dict(
+        evaluated=residual_checked, matches=residual_matches
+    )
     write_json(output / "evidence/annual_negative_residuals.json", residual_rows)
     report["investigation"]["annual_negative_residual_matches"] = sum(
         r["matches_residual"] is True for r in residual_rows
@@ -697,6 +758,18 @@ def run(handoff, output, verify_workbook=False):
         and all(r["analysis_complete"] for r in residual_rows)
     )
     report["invalid_numeric_cells"] = len(invalid_evidence)
+    sources = report["sources"].values()
+    subsets = [s for info in sources for s in info["subset"].values()]
+    fields = [f for d in DISEASES for f in report["annual_monthly_2012_2024"][d].values()]
+    report["finding_counts"] = dict(
+        source_errors=sum(info["summary"]["error"] for info in sources),
+        subset_violations=sum(s["subset_violation_count"] for s in subsets),
+        component_mismatches=sum(s["sum_identity_mismatches"] for s in subsets),
+        annual_mismatches=sum(len(f["full_year_mismatches"]) for f in fields),
+        conditional_lower_bound_conflicts=sum(
+            len(f["conditional_lower_bound_conflicts"]) for f in fields
+        ),
+    )
     report["workbook_check_requested"] = verify_workbook
     after = {p.relative_to(root).as_posix(): sha(p) for p in root.rglob("*") if p.is_file()}
     report["originals_unchanged"] = before == after
@@ -714,7 +787,11 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--verify-workbook", action="store_true")
     args = parser.parse_args()
-    report = run(args.handoff, args.output, args.verify_workbook)
+    try:
+        report = run(args.handoff, args.output, args.verify_workbook)
+    except (OSError, ValueError, csv.Error, KeyError, TypeError, ImportError) as exc:
+        print(f"Handoff audit failed: {exc}", file=sys.stderr)
+        return 2
     print(
         json.dumps(
             {name: info["findings_by_code"] for name, info in report["sources"].items()}, indent=2
@@ -723,7 +800,8 @@ def main():
     print("Originals unchanged:", report["originals_unchanged"])
     print("Audit analysis complete:", report["analysis_complete"])
     print("Invalid numeric cells:", report["invalid_numeric_cells"])
-    return int(not report["analysis_complete"])
+    print(json.dumps(report["finding_counts"], indent=2))
+    return int(not report["analysis_complete"] or any(report["finding_counts"].values()))
 
 
 if __name__ == "__main__":

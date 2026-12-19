@@ -174,7 +174,7 @@ class ChecksTest(unittest.TestCase):
             HEADER + "A,2024-01,2,1\nA,2024-02,,1\nA,2024-03,oops,1\nA,2024-04,2\n",
             Config(subset_basis="Synthetic subset"),
         )
-        self.assertEqual(r["report_version"], "1.1")
+        self.assertEqual(r["report_version"], "1.2")
         self.assertEqual(
             r["subset_coverage"],
             {
@@ -261,7 +261,7 @@ class ChecksTest(unittest.TestCase):
                         "Synthetic subset",
                     ]
                 ),
-                0,
+                1,
             )
         self.assertIn("Subset coverage: 0 compared; 1 not compared", stdout.getvalue())
         self.path.write_text(HEADER + "A,2024-13,2,1\n")

@@ -77,11 +77,19 @@ Dependent operations behave as follows:
   make arithmetic incomplete.
 - A negative-discarded residual with unavailable operands records null agreement
   and analysis_complete=false, rather than manufacturing a match or mismatch.
-- The overall audit analysis_complete is false if any requested numeric/alignment
-  operation is incomplete. The audit CLI prints this and exits 1 for an incomplete
-  audit, 0 when requested audit operations finish. These exits describe execution
-  completeness, not the core CLI's finding threshold. Operational/schema/integrity
-  failures still stop the audit; this change is not a blanket exception handler.
+- In rc2, unmatched keys on either side, including legitimate release additions,
+  make paired coverage incomplete. The same applies to skipped subset records.
+  Inspect the key lists to distinguish revisions from accidental row loss.
+- The handoff CLI exits 1 for incomplete coverage or any positive count in
+  `finding_counts`, including source errors, subset violations, component or
+  annual mismatches, and conditional lower-bound conflicts. An exact comparison
+  can finish and find a violation. Exit 0 requires complete coverage and zero
+  such findings. Expected input, configuration and integrity failures exit 2.
+- A partial nonnegative sum above the annual value triggers a conditional
+  conflict only if there are no malformed operands. This assumes consistent
+  scope and nonnegative missing months. Adjustments can invalidate that assumption.
+  Full-year mismatches retain the country, year, field and both values.
+  `all_annual_residuals` gives evaluated and matching counts for context.
 
 The core report's analysis_complete describes parsing/schema execution; it can
 be true with INVALID_COUNT findings because the invalid cells were successfully

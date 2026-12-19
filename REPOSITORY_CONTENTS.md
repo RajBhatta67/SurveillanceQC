@@ -8,6 +8,7 @@ development is the unreleased `0.1.1rc2` stabilization candidate.
 | --- |
 | `.github/workflows/ci.yml` |
 | `.gitignore` |
+| `.gitattributes` |
 | `CHANGELOG.md` |
 | `LICENSE` |
 | `MANIFEST.in` |
@@ -27,6 +28,7 @@ development is the unreleased `0.1.1rc2` stabilization candidate.
 | `examples/schema.toml` |
 | `src/surveillanceqc/schema.py` |
 | `tests/test_schema.py` |
+| `tests/test_report_contract.py` |
 | `tests/test_public_example.py` |
 | `examples/README.md` |
 | `examples/example-report.json` |

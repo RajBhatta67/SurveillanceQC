@@ -69,9 +69,11 @@ python -m surveillanceqc examples/synthetic_issues.csv > report.json
 This command intentionally exits **1**, with 4 errors and 2 warnings. Required
 columns, invalid/negative counts, duplicate keys and invalid periods produce
 errors. Missing counts and interior reporting gaps produce warnings. Exit **0**
-means no findings at the chosen threshold; **2** means usage/configuration,
+requires complete analysis and no findings at the chosen threshold. Incomplete
+analysis exits **1** even for a header-only input. **2** means usage/configuration,
 file-access or encoding failure. Use `--fail-on warning` to include warnings in
-the failure threshold. Redirect only to a new output file, never the input CSV.
+the failure threshold. Use `--output report.json` to create a UTF-8 report
+without overwriting an existing file.
 
 To reproduce the bundled example reports with the synthetic subset definition:
 
@@ -84,8 +86,9 @@ These commands intentionally exit **1**, with **5 errors and 2 warnings**.
 
 ## Definitions and limitations
 
-- Blank cells remain missing. Add explicit markers with `--missing-token NA`;
-  missing values are never automatically zero and data are never corrected.
+- Blank cells remain missing. Use `--missing-token NA` for counts and periods.
+  Configure identity markers explicitly via `missing_by_column` in TOML.
+  Missing values are never automatically zero and data are never corrected.
 - Lab-confirmed ≤ total is **off by default**. Enable with `--subset-basis
   "documented rationale and source"` only when definitions establish a subset
   for the same disease, population, period and release. The tool records your
@@ -116,7 +119,7 @@ python -m unittest discover -s tests -v
 
 The suite includes regression tests for the CLI, public examples and handoff audit.
 GitHub Actions runs the same version matrix and separately
-checks formatting, lint, at least 90% branch coverage, package builds,
+checks formatting, lint, at least 90% combined statement and branch coverage, package builds,
 installed-wheel behavior, and package metadata. The optional audit extra installs
 openpyxl 3.1.5; without it, three
 workbook regression tests are skipped. The separate handoff audit uses files

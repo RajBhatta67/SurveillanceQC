@@ -10,6 +10,8 @@ from .checks import Config, check_csv
 from .schema import load_schema
 
 GUIDANCE = {
+    "POSSIBLE_PERIOD_GAP": "Review rejected dates in this group before concluding a period is absent.",
+    "KEY_UNICODE_VARIANT": "Compare the original labels before combining groups.",
     "EMPTY_FILE": "Check that the export contains a header and observations.",
     "INVALID_HEADER": "Give every column a unique, nonblank name in the source export.",
     "MISSING_COLUMNS": "Check the schema column mapping against the CSV header.",
@@ -69,6 +71,9 @@ def main(argv=None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("csv", type=Path)
     parser.add_argument(
+        "--output", type=Path, help="Create a new UTF-8 report file. Existing paths are refused."
+    )
+    parser.add_argument(
         "--config", type=Path, help="TOML schema file; explicit CLI flags override it."
     )
     parser.add_argument("--country")
@@ -87,7 +92,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--missing-token",
         action="append",
-        help="Explicit missing marker; repeat. Blank is always missing.",
+        help="Missing marker for counts and period. Configure key markers separately in TOML.",
     )
     parser.add_argument("--lab")
     parser.add_argument("--total")
@@ -113,6 +118,11 @@ def main(argv=None) -> int:
             if value is not None:
                 values[name] = tuple(value)
         cfg = Config(**values)
+        if cfg.subset_basis is None and ("lab" in values or "total" in values):
+            print(
+                "surveillanceqc: subset check disabled because subset_basis is absent",
+                file=sys.stderr,
+            )
         report = check_csv(args.csv, cfg)
     except (ValueError, OSError, UnicodeError) as error:
         print(f"surveillanceqc: {error}", file=sys.stderr)
@@ -122,10 +132,22 @@ def main(argv=None) -> int:
         if args.format == "json"
         else render_text(report)
     )
-    sys.stdout.write(output)
+    try:
+        if args.output:
+            with args.output.open("x", encoding="utf-8", newline="") as destination:
+                destination.write(output)
+        elif hasattr(sys.stdout, "buffer") and not sys.stdout.isatty():
+            sys.stdout.buffer.write(output.encode("utf-8"))
+            sys.stdout.buffer.flush()
+        else:
+            sys.stdout.write(output)
+    except (OSError, UnicodeError) as error:
+        print(f"surveillanceqc: {error}", file=sys.stderr)
+        return 2
     return int(
         bool(
-            report["summary"]["error"]
+            not report["analysis_complete"]
+            or report["summary"]["error"]
             or (args.fail_on == "warning" and report["summary"]["warning"])
         )
     )

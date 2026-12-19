@@ -16,7 +16,19 @@ monthly/annual granularity are errors; daily date validity is not implemented.
 
 Blank or whitespace-only cells are missing. Other markers are explicit:
 `--missing-token NA --missing-token ..`. Markers are case-sensitive after
-trimming. **Nothing is imputed or rewritten.** `NA` is otherwise an invalid
+trimming. In report schema 1.2 these markers apply to counts and periods.
+Identity columns treat only blanks as missing by default, preserving country
+codes such as `NA`. In TOML, place a table like this after the top-level fields
+to override markers for individual configured columns.
+
+```toml
+[missing_by_column]
+iso3 = ["UNKNOWN"]
+cases = ["NA", ".."]
+```
+
+The table takes precedence over global markers. Empty arrays leave only blanks.
+**Nothing is imputed or rewritten.** `NA` is otherwise an invalid
 count, not an automatically inferred null. Missing key/period cells are errors;
 missing count cells are warnings because absence may be intentional.
 
@@ -72,6 +84,8 @@ corrections. JSON retains structured findings and the effective configuration.
 | MISSING_COUNT | Warning | An observation cell is missing, not zero |
 | PERIOD_GAP | Warning | Periods absent between observations within an exact group |
 | KEY_WHITESPACE | Warning | Outer whitespace can split identity values |
+| KEY_UNICODE_VARIANT | Warning | Canonically equivalent spellings remain separate raw identities |
+| POSSIBLE_PERIOD_GAP | Warning | A group has unparseable or missing periods that could explain a gap |
 | NO_OBSERVATIONS | Warning | Header exists but no data records |
 
 Errors mean violations of the **configured contract**, not proven errors by
@@ -103,6 +117,13 @@ coverage was complete; zero subset violations is not complete evidence when rows
 were skipped. See `docs/SOURCES.md` for the WHO documentation assessment.
 
 ## Report and API
+
+Use `--output report.json` to create a UTF-8 file with LF endings. Existing
+files are refused, including the input. Redirected stdout uses UTF-8.
+Empty inputs, skipped malformed records, unusable identities or periods, and
+incomplete requested subset coverage set `analysis_complete=false` and exit 1.
+Duplicate findings list count fields whose original text differs from the
+first record, including differences in formatting.
 
 JSON includes report/tool versions, input filename and SHA-256 of exact bytes,
 configuration, records read, analysis completeness, subset-check status and coverage,

@@ -64,6 +64,16 @@ class SchemaTests(unittest.TestCase):
                 self.assertEqual((code, out), (2, ""))
                 self.assertIn("surveillanceqc:", err)
 
+    def test_relationships_checked_after_overrides(self):
+        self.schema.write_text(
+            'country="date"\nperiod="date"\nfrequency="year"\ncounts=["cases"]\n[missing_by_column]\ncases=["NA"]\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(self.run_cli()[0], 2)
+        code, out, _ = self.run_cli("--country", "iso3")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["findings"][0]["code"], "MISSING_COUNT")
+
     def test_missing_config(self):
         self.schema.unlink()
         self.assertEqual(self.run_cli()[0], 2)

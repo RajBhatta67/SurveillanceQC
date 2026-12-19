@@ -15,9 +15,13 @@
 - Add five schema/CLI integration tests.
 
 - Add automated testing on Python 3.11–3.15 plus lint, formatting, a 90% branch-
-  coverage floor, package-build, metadata, installed-wheel, and CLI smoke checks.
+  inclusive combined coverage floor, package-build, metadata, installed-wheel, and CLI smoke checks.
 - Report subset-check coverage separately so unusable operands cannot be mistaken
-  for rows that passed the comparison. JSON report schema advances to 1.1.
+  for rows that passed the comparison. JSON report schema advances to 1.2.
+- Include skipped identities and unmatched keys in coverage. Report conditional
+  lower bounds separately from full-year mismatches. Incomplete checks exit 1.
+- Add column-specific missing markers, UTF-8 output, Unicode variant warnings,
+  duplicate count-token details and a Windows CI job.
 - Refuse partial annual reconciliation when any observed monthly operand is
   missing or invalid; missing values are never treated as zero.
 - Reject missing, blank, or duplicate headers in the local research-handoff adapter.
