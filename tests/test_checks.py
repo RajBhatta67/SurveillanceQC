@@ -19,7 +19,8 @@ class ChecksTest(unittest.TestCase):
         self.path = Path(self.temp.name) / "input.csv"
 
     def check(self, text, cfg=None):
-        self.path.write_text(text, encoding="utf-8")
+        # Preserve explicit CRLF fixtures without a second Windows translation.
+        self.path.write_bytes(text.encode("utf-8"))
         before = self.path.read_bytes()
         report = check_csv(self.path, cfg)
         self.assertEqual(before, self.path.read_bytes())
