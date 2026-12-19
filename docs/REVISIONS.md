@@ -68,13 +68,17 @@ assert not report["blocked"]
 for entry in report["inputs"]:
     print(entry["source"])
 missing = Counter(
-    e["column"] for e in report["events"]
+    e["column"]
+    for e in report["events"]
     if e["kind"] == "zero_without_observations" and "2012" <= e["key"][-1] <= "2024"
 )
 with open("cases_year.csv", encoding="utf-8-sig", newline="") as source:
     totals = Counter(
-        col for row in csv.DictReader(source) if "2012" <= row["year"] <= "2024"
-        for col in ("rubella_total", "measles_total") if row[col] == "0"
+        col
+        for row in csv.DictReader(source)
+        if "2012" <= row["year"] <= "2024"
+        for col in ("rubella_total", "measles_total")
+        if row[col] == "0"
     )
 print(missing, totals)
 ```
