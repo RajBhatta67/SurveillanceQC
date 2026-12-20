@@ -1,6 +1,6 @@
 # Try SurveillanceQC in five minutes
 
-[Open the browser checker](https://surveillanceqc.rare-goose-9886.chatgpt.site) · [Share feedback](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=feedback.yml) · [Report a bug](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=bug.yml)
+[Open the browser checker](https://rajbhatta67.github.io/SurveillanceQC/) · [Share feedback](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=feedback.yml) · [Report a bug](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=bug.yml)
 
 Use public aggregate counts or invented examples only. Never share identifiable records.
 The feedback forms are public and require GitHub. You can instead reply to the person who invited you.

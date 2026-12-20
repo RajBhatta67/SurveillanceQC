@@ -1,7 +1,7 @@
 # SurveillanceQC 0.1.1rc2 — GitHub prerelease
 
 [Download the release](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2)
-or [run the browser demo](https://surveillanceqc.rare-goose-9886.chatgpt.site).
+or [run the browser demo](https://rajbhatta67.github.io/SurveillanceQC/).
 
 ## Changes since the first preview
 
