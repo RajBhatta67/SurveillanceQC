@@ -1,5 +1,12 @@
 # SurveillanceQC research-data check
 
+**Historical results from rc1.** The annual reconciliation below used available
+months, including partial years. The rc2 audit requires twelve usable months for
+full comparisons and records conditional lower bounds separately. The private
+handoff has yet to be rerun under these rules. Agreement between related
+exports cannot independently validate case counts. Assess negative residuals
+against the frequency of the same identity across all usable annual records.
+
 Completed on the supplied handoff, October 26, 2026 (New York client date).
 These are fresh data-quality checks, not a rerun of research estimates or proof
 of surveillance accuracy. No data were downloaded or replaced.

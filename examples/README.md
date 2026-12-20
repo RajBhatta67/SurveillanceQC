@@ -1,6 +1,10 @@
-All CSVs in this directory are deliberately SYNTHETIC. Country names, counts,
+The root-level CSVs in this directory are deliberately SYNTHETIC. Country names, counts,
 periods, and findings are invented for software testing. They are unrelated to
 Raj's research or any WHO dataset. No real observations are redistributed.
+
+The separate `cdc_measles/` directory contains a documented three-record
+transcription of public CDC annual counts. Read its README for provenance,
+reuse basis, and limitations; those observations are not synthetic.
 
 synthetic_valid.csv includes a sharp increase and a declining lab share that
 should NOT be flagged. Statistical patterns are not data-quality failures.

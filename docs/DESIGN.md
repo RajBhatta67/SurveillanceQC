@@ -15,7 +15,8 @@
    numeric syntax is explicit; 2.0 and 2e3 represent whole-number counts.
 6. Only successfully parsed nonnegative numbers reach the optional subset check.
    Missing total plus positive lab is a missing-value warning, never a fabricated
-   total=0 contradiction. The basis string records a user assertion, not proof.
+   total=0 contradiction. Coverage counts show how many rows were and were not
+   compared. The basis string records a user assertion, not proof.
 7. Sets of periods per group ignore row order and duplicates. Sorted adjacent
    indexes expose interior gaps in O(n log n) sorting time. Each missing interval
    is one warning with bounds and a count rather than thousands of invented rows.

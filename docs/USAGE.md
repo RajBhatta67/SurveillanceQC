@@ -16,7 +16,19 @@ monthly/annual granularity are errors; daily date validity is not implemented.
 
 Blank or whitespace-only cells are missing. Other markers are explicit:
 `--missing-token NA --missing-token ..`. Markers are case-sensitive after
-trimming. **Nothing is imputed or rewritten.** `NA` is otherwise an invalid
+trimming. In report schema 1.2 these markers apply to counts and periods.
+Identity columns treat only blanks as missing by default, preserving country
+codes such as `NA`. In TOML, place a table like this after the top-level fields
+to override markers for individual configured columns.
+
+```toml
+[missing_by_column]
+iso3 = ["UNKNOWN"]
+cases = ["NA", ".."]
+```
+
+The table takes precedence over global markers. Empty arrays leave only blanks.
+**Nothing is imputed or rewritten.** `NA` is otherwise an invalid
 count, not an automatically inferred null. Missing key/period cells are errors;
 missing count cells are warnings because absence may be intentional.
 
@@ -33,7 +45,32 @@ produce apparent duplicate keys; review the contract before interpreting them.
 Country names are not reconciled against ISO codes or geographic boundaries.
 Outer key whitespace is warned about but never removed or merged.
 
-## Findings and severity
+## Reusable TOML schemas
+
+Save the following as `schema.toml` for a custom annual dataset:
+
+```toml
+country = "iso3"
+period = "year"
+frequency = "year"
+counts = ["cases"]
+key_columns = ["disease"]
+missing_tokens = ["NA", ".."]
+```
+
+Run `python -m surveillanceqc my.csv --config schema.toml --format text`.
+All `Config` fields are supported at the top level; unknown fields, wrong types,
+and malformed TOML fail with exit code 2 before auditing. Omitted fields retain
+the built-in defaults. Explicit CLI flags override file values. Repeated flags
+(`--count`, `--key-column`, `--missing-token`) replace the corresponding entire
+list, rather than appending to it. Use an empty array in the file to clear a list.
+Subset checks remain opt-in through a documented `subset_basis` string.
+
+Text reports include investigation suggestions for each finding and explain
+record numbering. Suggestions require source review; they are not automatic
+corrections. JSON retains structured findings and the effective configuration.
+
+## Finding reference
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
@@ -47,6 +84,8 @@ Outer key whitespace is warned about but never removed or merged.
 | MISSING_COUNT | Warning | An observation cell is missing, not zero |
 | PERIOD_GAP | Warning | Periods absent between observations within an exact group |
 | KEY_WHITESPACE | Warning | Outer whitespace can split identity values |
+| KEY_UNICODE_VARIANT | Warning | Canonically equivalent spellings remain separate raw identities |
+| POSSIBLE_PERIOD_GAP | Warning | A group has unparseable or missing periods that could explain a gap |
 | NO_OBSERVATIONS | Warning | Header exists but no data records |
 
 Errors mean violations of the **configured contract**, not proven errors by
@@ -73,12 +112,21 @@ Enable with `--subset-basis "rationale and source"` only after verifying that:
 `--lab` and `--total` map names; both must also be configured `--count` columns.
 The rationale is saved verbatim; the tool does not verify it or infer definitions
 from a column name. Missing/invalid operands skip comparison, with their own
-findings. See `docs/SOURCES.md` for the WHO documentation assessment.
+findings. `subset_coverage` records rows compared, rows not compared, and whether
+coverage was complete; zero subset violations is not complete evidence when rows
+were skipped. See `docs/SOURCES.md` for the WHO documentation assessment.
 
 ## Report and API
 
+Use `--output report.json` to create a UTF-8 file with LF endings. Existing
+files are refused, including the input. Redirected stdout uses UTF-8.
+Empty inputs, skipped malformed records, unusable identities or periods, and
+incomplete requested subset coverage set `analysis_complete=false` and exit 1.
+Duplicate findings list count fields whose original text differs from the
+first record, including differences in formatting.
+
 JSON includes report/tool versions, input filename and SHA-256 of exact bytes,
-configuration, records read, analysis completeness, subset-check status,
+configuration, records read, analysis completeness, subset-check status and coverage,
 error/warning counts, and findings with stable codes, severity, explanation,
 record ordinals, columns, and context. Header is record 1; quoted multiline
 records occupy one ordinal. Blank physical lines are ignored by Python's CSV
@@ -89,6 +137,7 @@ context can identify places; review reports before sharing.
 
 ```python
 from surveillanceqc import Config, check_csv
+
 report = check_csv("my.csv", Config(counts=("cases",), frequency="year"))
 ```
 

@@ -1,0 +1,6 @@
+country = "country"
+period = "year"
+frequency = "year"
+counts = ["cases"]
+key_columns = []
+missing_tokens = []

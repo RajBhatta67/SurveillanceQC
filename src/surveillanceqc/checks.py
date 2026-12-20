@@ -1,12 +1,17 @@
 """CSV validation with explicit assumptions and deterministic JSON-ready reports."""
-from collections import Counter, defaultdict
+
 import csv
-from dataclasses import asdict, dataclass
-from decimal import Decimal, InvalidOperation
 import hashlib
 import io
-from pathlib import Path
 import re
+import unicodedata
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation
+from itertools import pairwise
+from pathlib import Path
+
+from ._version import __version__
 
 
 @dataclass(frozen=True)
@@ -20,11 +25,19 @@ class Config:
     lab: str = "lab_confirmed"
     total: str = "total_cases"
     subset_basis: str | None = None
+    missing_by_column: dict[str, tuple[str, ...]] | None = None
 
     def __post_init__(self):
         if self.frequency not in ("month", "year"):
             raise ValueError("frequency must be month or year")
         columns = (self.country, self.period, *self.key_columns, *self.counts)
+        for name, markers in (self.missing_by_column or {}).items():
+            if (
+                name not in columns
+                or not isinstance(markers, (tuple, list))
+                or not all(isinstance(t, str) for t in markers)
+            ):
+                raise ValueError(f"Invalid missing markers or unknown column: {name}")
         if not self.counts or any(not c.strip() for c in columns):
             raise ValueError("configure at least one count and nonempty column names")
         if len(set(columns)) != len(columns):
@@ -66,20 +79,47 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
     raw = Path(path).read_bytes()
     findings = []
     report = {
-        "report_version": "1.0", "tool_version": "0.1.1rc1",
+        "report_version": "1.2",
+        "tool_version": __version__,
         "source": {"name": Path(path).name, "sha256": hashlib.sha256(raw).hexdigest()},
-        "config": asdict(cfg), "rows_read": 0, "analysis_complete": True,
-        "subset_check": "enabled_by_user" if cfg.subset_basis is not None else "skipped_no_definition",
+        "config": asdict(cfg),
+        "rows_read": 0,
+        "analysis_complete": True,
+        "subset_check": "enabled_by_user"
+        if cfg.subset_basis is not None
+        else "skipped_no_definition",
+        "subset_coverage": None,
         "findings": findings,
     }
+    subset_rows_compared = 0
+    subset_rows_not_compared = 0
 
     def add(code, severity, message, rows=(), columns=(), **context):
-        findings.append(dict(code=code, severity=severity, message=message,
-                             rows=list(rows), columns=list(columns), context=context))
+        findings.append(
+            dict(
+                code=code,
+                severity=severity,
+                message=message,
+                rows=list(rows),
+                columns=list(columns),
+                context=context,
+            )
+        )
 
     def finish():
-        report["summary"] = {s: sum(f["severity"] == s for f in findings)
-                             for s in ("error", "warning")}
+        if cfg.subset_basis is not None:
+            if subset_rows_not_compared or not subset_rows_compared:
+                report["analysis_complete"] = False
+            report["subset_coverage"] = {
+                "rows_compared": subset_rows_compared,
+                "rows_not_compared": subset_rows_not_compared,
+                "complete": report["analysis_complete"]
+                and subset_rows_compared > 0
+                and subset_rows_not_compared == 0,
+            }
+        report["summary"] = {
+            s: sum(f["severity"] == s for f in findings) for s in ("error", "warning")
+        }
         return report
 
     reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
@@ -91,55 +131,133 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
             return finish()
         duplicates = [c for c, n in Counter(header).items() if n > 1]
         if duplicates or any(not c.strip() for c in header):
-            add("INVALID_HEADER", "error", "Headers must be nonempty and unique.", columns=duplicates)
+            add(
+                "INVALID_HEADER",
+                "error",
+                "Headers must be nonempty and unique.",
+                columns=duplicates,
+            )
             report["analysis_complete"] = False
             return finish()
         required = (cfg.country, cfg.period, *cfg.key_columns, *cfg.counts)
         absent = [c for c in required if c not in header]
         if absent:
-            add("MISSING_COLUMNS", "error", "Required configured columns are absent.", columns=absent)
+            add(
+                "MISSING_COLUMNS",
+                "error",
+                "Required configured columns are absent.",
+                columns=absent,
+            )
             report["analysis_complete"] = False
             return finish()
         keys = {}
         groups = defaultdict(set)
-        missing = {"", *(t.strip() for t in cfg.missing_tokens)}
+        uncertain = set()
+        normalized_keys = {}
+        markers = cfg.missing_by_column or {}
+        missing = {}
+        for col in required:
+            defaults = cfg.missing_tokens if col in (*cfg.counts, cfg.period) else ()
+            missing[col] = {"", *(t.strip() for t in markers.get(col, defaults))}
         for row_number, cells in enumerate(reader, start=2):
             report["rows_read"] += 1
             if len(cells) != len(header):
-                add("ROW_WIDTH", "error", "Record has a different field count from the header.",
-                    [row_number], expected=len(header), actual=len(cells))
+                report["analysis_complete"] = False
+                if cfg.subset_basis is not None:
+                    subset_rows_not_compared += 1
+                add(
+                    "ROW_WIDTH",
+                    "error",
+                    "Record has a different field count from the header.",
+                    [row_number],
+                    expected=len(header),
+                    actual=len(cells),
+                )
                 continue
-            row = dict(zip(header, cells))
+            row = dict(zip(header, cells, strict=True))
             group_columns = (cfg.country, *cfg.key_columns)
             key_valid = True
             for col in group_columns:
-                if row[col].strip() in missing:
+                if row[col].strip() in missing[col]:
                     add("MISSING_KEY", "error", "Record identity is missing.", [row_number], [col])
                     key_valid = False
                 elif row[col] != row[col].strip():
-                    add("KEY_WHITESPACE", "warning", "Key has outer whitespace; identity uses exact text.",
-                        [row_number], [col])
-            period = (None if row[cfg.period].strip() in missing
-                      else _period_index(row[cfg.period], cfg.frequency))
-            if row[cfg.period].strip() in missing:
-                add("MISSING_PERIOD", "error", "Reporting period is missing.", [row_number], [cfg.period])
+                    add(
+                        "KEY_WHITESPACE",
+                        "warning",
+                        "Key has outer whitespace; identity uses exact text.",
+                        [row_number],
+                        [col],
+                    )
+            period = (
+                None
+                if row[cfg.period].strip() in missing[cfg.period]
+                else _period_index(row[cfg.period], cfg.frequency)
+            )
+            if row[cfg.period].strip() in missing[cfg.period]:
+                add(
+                    "MISSING_PERIOD",
+                    "error",
+                    "Reporting period is missing.",
+                    [row_number],
+                    [cfg.period],
+                )
             elif period is None:
-                add("INVALID_PERIOD", "error", "Period must be YYYY-MM (month) or YYYY (year), as configured.",
-                    [row_number], [cfg.period])
-            if key_valid and period is not None:
-                group = tuple(row[c] for c in group_columns)
+                add(
+                    "INVALID_PERIOD",
+                    "error",
+                    "Period must be YYYY-MM (month) or YYYY (year), as configured.",
+                    [row_number],
+                    [cfg.period],
+                )
+            group = tuple(row[c] for c in group_columns)
+            if not key_valid or period is None:
+                report["analysis_complete"] = False
+                if key_valid:
+                    uncertain.add(group)
+            else:
+                canonical = tuple(unicodedata.normalize("NFC", part) for part in group)
+                original, first = normalized_keys.setdefault(canonical, (group, row_number))
+                if original != group:
+                    add(
+                        "KEY_UNICODE_VARIANT",
+                        "warning",
+                        "Equivalent Unicode spellings have distinct raw keys.",
+                        [first, row_number],
+                        group_columns,
+                    )
                 key = (*group, period)
+                raw_counts = tuple(row[c] for c in cfg.counts)
                 if key in keys:
-                    add("DUPLICATE_KEY", "error", "Repeated configured identity and reporting period; review strata or revisions.",
-                        [keys[key], row_number], [*group_columns, cfg.period])
+                    first_record, first_counts = keys[key]
+                    add(
+                        "DUPLICATE_KEY",
+                        "error",
+                        "Repeated configured identity and reporting period; review strata or revisions.",
+                        [first_record, row_number],
+                        [*group_columns, cfg.period],
+                        differing_count_tokens=[
+                            col
+                            for col, old, new in zip(
+                                cfg.counts, first_counts, raw_counts, strict=True
+                            )
+                            if old != new
+                        ],
+                    )
                 else:
-                    keys[key] = row_number
+                    keys[key] = row_number, raw_counts
                 groups[group].add(period)
             numbers = {}
             for col in cfg.counts:
                 text = row[col].strip()
-                if text in missing:
-                    add("MISSING_COUNT", "warning", "Count is missing; no zero was substituted.", [row_number], [col])
+                if text in missing[col]:
+                    add(
+                        "MISSING_COUNT",
+                        "warning",
+                        "Count is missing; no zero was substituted.",
+                        [row_number],
+                        [col],
+                    )
                     continue
                 try:
                     # Decimal avoids float rounding for large integral counts.
@@ -149,29 +267,57 @@ def check_csv(path: str | Path, config: Config | None = None) -> dict:
                     if not number.is_finite() or number != number.to_integral_value():
                         raise InvalidOperation
                 except InvalidOperation:
-                    add("INVALID_COUNT", "error", "Count must be a finite whole number; rates and separators are unsupported.",
-                        [row_number], [col])
+                    add(
+                        "INVALID_COUNT",
+                        "error",
+                        "Count must be a finite whole number; rates and separators are unsupported.",
+                        [row_number],
+                        [col],
+                    )
                     continue
                 if number < 0:
-                    add("NEGATIVE_COUNT", "error", "Count is negative under the configured count schema.", [row_number], [col])
+                    add(
+                        "NEGATIVE_COUNT",
+                        "error",
+                        "Count is negative under the configured count schema.",
+                        [row_number],
+                        [col],
+                    )
                 else:
                     numbers[col] = number
-            if cfg.subset_basis is not None and {cfg.lab, cfg.total} <= numbers.keys():
-                if numbers[cfg.lab] > numbers[cfg.total]:
-                    add("SUBSET_EXCEEDS_TOTAL", "error", "Lab count exceeds total under the user-declared subset definition.",
-                        [row_number], [cfg.lab, cfg.total])
+            if cfg.subset_basis is not None:
+                if key_valid and period is not None and {cfg.lab, cfg.total} <= numbers.keys():
+                    subset_rows_compared += 1
+                    if numbers[cfg.lab] > numbers[cfg.total]:
+                        add(
+                            "SUBSET_EXCEEDS_TOTAL",
+                            "error",
+                            "Lab count exceeds total under the user-declared subset definition.",
+                            [row_number],
+                            [cfg.lab, cfg.total],
+                        )
+                else:
+                    subset_rows_not_compared += 1
         # Warn only about interior gaps within each observed group, not unobserved
         # countries, leading/trailing periods, or an assumed global date range.
         for group, periods in sorted(groups.items()):
             ordered = sorted(periods)
-            for previous, current in zip(ordered, ordered[1:]):
+            for previous, current in pairwise(ordered):
                 if current - previous > 1:
-                    add("PERIOD_GAP", "warning", "Interior period(s) absent; confirm the expected reporting schedule.",
-                        columns=[*group_columns, cfg.period], group=dict(zip(group_columns, group)),
+                    add(
+                        "POSSIBLE_PERIOD_GAP" if group in uncertain else "PERIOD_GAP",
+                        "warning",
+                        "Rejected dates may account for this gap."
+                        if group in uncertain
+                        else "No valid record covers these periods. Confirm the reporting schedule.",
+                        columns=[*group_columns, cfg.period],
+                        group=dict(zip(group_columns, group, strict=True)),
                         first_missing=_format_period(previous + 1, cfg.frequency),
                         last_missing=_format_period(current - 1, cfg.frequency),
-                        missing_period_count=current - previous - 1)
+                        missing_period_count=current - previous - 1,
+                    )
         if report["rows_read"] == 0:
+            report["analysis_complete"] = False
             add("NO_OBSERVATIONS", "warning", "Header exists but there are no observations.")
     except csv.Error:
         add("MALFORMED_CSV", "error", "CSV parsing failed; findings before this point are partial.")

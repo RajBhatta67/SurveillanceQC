@@ -1,4 +1,4 @@
-# Focused robustness review — candidate 0.1.1rc1
+# Focused robustness review — historical 0.1.1rc1 review
 
 Two reported defects were reproduced before editing. All original 36 tests
 passed while the defects were present, so passing that suite did not establish
@@ -42,6 +42,22 @@ date. Core INVALID_COUNT/INVALID_PERIOD findings continue to be produced.
 
 Dependent operations behave as follows:
 
+- Both checksum lists must cover all six input CSVs and the workbook when
+  requested. Duplicate entries and omitted inputs stop verification before
+  output creation. Matching supplied hashes establishes internal consistency.
+  Authenticity depends on how the manifests were obtained.
+- Reference and workbook comparisons report columns unique to either side.
+  Unexpected differences or zero shared keys mark alignment incomplete.
+  The merged monthly comparison permits extra right-hand context columns
+  and lists them separately. Missing required input columns stop the audit.
+- Annual reconciliation requires January through December for each country-year
+  in the 2012–2024 comparison. See `incomplete_calendars` for missing months
+  and `monthly_only_keys` for unmatched years. Partial calendars are skipped
+  and make the audit incomplete even when all available counts are valid.
+  Historical results in RESEARCH_DATA_CHECK.md used available months.
+- Subset coverage requires at least one compared record. A header-only file
+  still yields a warning and reports incomplete subset coverage.
+
 - Eligibility excludes invalid operands or keys; the subset report lists
   skipped_invalid_records and sets analysis_complete=false. coverage_complete
   separately says whether every source record was eligible; ordinary missing or
@@ -54,16 +70,26 @@ Dependent operations behave as follows:
   strings are not declared numerically equal. Blank versus NA remains explicit
   missing equivalence; missing versus zero remains a difference.
 - Annual/monthly reconciliation skips a country-year/field if an operand is
-  invalid. It does not sum the remaining valid months and call that the total.
-  Missing-only monthly series remain undefined. Invalid rates are not counted
-  as missing rates. Missing annual operands also make arithmetic incomplete.
+  unusable. The rc2 stabilization extended this protection from invalid tokens
+  to missing monthly cells, so neither condition can create a partial sum that
+  is mistaken for a complete total. Missing-only monthly series remain undefined.
+  Invalid rates are not counted as missing rates. Missing annual operands also
+  make arithmetic incomplete.
 - A negative-discarded residual with unavailable operands records null agreement
   and analysis_complete=false, rather than manufacturing a match or mismatch.
-- The overall audit analysis_complete is false if any requested numeric/alignment
-  operation is incomplete. The audit CLI prints this and exits 1 for an incomplete
-  audit, 0 when requested audit operations finish. These exits describe execution
-  completeness, not the core CLI's finding threshold. Operational/schema/integrity
-  failures still stop the audit; this change is not a blanket exception handler.
+- In rc2, unmatched keys on either side, including legitimate release additions,
+  make paired coverage incomplete. The same applies to skipped subset records.
+  Inspect the key lists to distinguish revisions from accidental row loss.
+- The handoff CLI exits 1 for incomplete coverage or any positive count in
+  `finding_counts`, including source errors, subset violations, component or
+  annual mismatches, and conditional lower-bound conflicts. An exact comparison
+  can finish and find a violation. Exit 0 requires complete coverage and zero
+  such findings. Expected input, configuration and integrity failures exit 2.
+- A partial nonnegative sum above the annual value triggers a conditional
+  conflict only if there are no malformed operands. This assumes consistent
+  scope and nonnegative missing months. Adjustments can invalidate that assumption.
+  Full-year mismatches retain the country, year, field and both values.
+  `all_annual_residuals` gives evaluated and matching counts for context.
 
 The core report's analysis_complete describes parsing/schema execution; it can
 be true with INVALID_COUNT findings because the invalid cells were successfully
@@ -85,5 +111,6 @@ No research CSVs/workbooks, notebooks, manuscript files, generated research data
 projections or full research audit reports are part of the clean candidate.
 The private review bundle carries the audit reports separately. The single real
 finding discussed in WALKTHROUGH.md is an explanatory excerpt, not a bundled
-data fixture. No publication has occurred; code licensing, public name and
-broader Python-version checks remain review items.
+data fixture. The `v0.1.1rc1` GitHub prerelease was subsequently published on
+October 27, 2026 under MIT; no PyPI publication occurred. Broader Python-version
+checks are part of the rc2 stabilization work.

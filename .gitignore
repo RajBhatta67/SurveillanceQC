@@ -1,0 +1,10 @@
+/.venv/
+/build/
+/dist/
+/.ruff_cache/
+/.coverage
+/htmlcov/
+*.egg-info/
+__pycache__/
+*.py[cod]
+
