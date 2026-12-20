@@ -1,6 +1,6 @@
 # Changes
 
-## 0.1.1rc2 — unreleased candidate
+## 0.1.1rc2 — GitHub prerelease
 
 - Compare two releases by key, audit annual zeros against monthly records,
   read separate year and month columns and export interactive offline HTML.

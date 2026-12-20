@@ -2,8 +2,7 @@
 
 Source code is public at https://github.com/RajBhatta67/SurveillanceQC.
 The owner approved adopting the proposed MIT license on October 26, 2026.
-The `v0.1.1rc1` GitHub prerelease was published on October 27, 2026. No PyPI
-package has been published.
+The GitHub prerelease `v0.1.1rc2` points to commit `bab6542`.
 
 Code and software documentation use LICENSE (MIT). Research datasets and
 third-party material are outside this license grant. AI tools assisted with
@@ -19,7 +18,7 @@ The repository includes synthetic examples and a three-row public CDC example
 with its expected report. Private research data, workbooks, notebooks, manuscripts and full research audit reports
 are excluded. See RESEARCH_DATA_CHECK.md for the historical audit assessment.
 
-Before publishing rc2 or a stable release, require passing CI and review the exact
+Before publishing a stable release, require passing CI and review the exact
 target commit, generated reports, build artifacts, and release notes.
 Verify reuse terms before adding any public research-data fixtures. A public
 repository or release does not establish adoption or public-health impact.

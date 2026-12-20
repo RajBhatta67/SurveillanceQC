@@ -4,10 +4,18 @@ A small Python command-line tool for checking aggregate infectious-disease
 surveillance count CSVs before analysis. It reports findings against an explicit
 schema and leaves the input unchanged.
 
-**Development version:** 0.1.1rc2. The published public preview is
-[`v0.1.1rc1`](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc1).
-**Python:** 3.11+; local verification passes on Python 3.11–3.15, and automated
-CI is configured for the same range.
+[**Open the browser checker**](https://surveillanceqc.rare-goose-9886.chatgpt.site) · [GitHub prerelease v0.1.1rc2](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2)
+
+## Try it in a minute
+
+1. Select **Run sample check** to audit three historical US measles counts from the [CDC snapshot](examples/cdc_measles/README.md).
+2. Select **Simulate missing 2023 count**. The warning points to record 3. The year is still present, so the calendar has no gap.
+3. Restore the original sample or download the report. The simulated change never alters the source.
+
+The browser version processes one UTF-8 CSV locally, up to 10 MB, 100,000
+records and 100 columns. Use aggregate data only. Browser checks use decimal
+whole counts and one optional additional key. The Python CLI supports more
+schemas, subset checks and paired files. It requires Python 3.11 or later.
 
 ## Compare releases and review annual zeros
 
@@ -27,7 +35,7 @@ Choose a category bar to narrow the table. Warnings count individual missing
 cells, which the comparison table groups by field and file.
 
 See the [independent count checks](docs/VALIDATION.md) and
-[draft release notes](RELEASE.md) for the validation results and limitations.
+[release notes](RELEASE.md) for the validation results and limitations.
 
 ## Install
 
