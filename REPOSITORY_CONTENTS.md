@@ -5,6 +5,12 @@ The current GitHub prerelease is `v0.1.1rc2`.
 
 | Path |
 | --- |
+| `CITATION.cff` |
+| `.github/ISSUE_TEMPLATE/` |
+| `.github/workflows/downloads.yml` |
+| `docs/index.html`, `app.js`, `checker.js`, `style.css` (static checker) |
+| `docs/RESEARCHER_GUIDE.md`, `docs/USAGE_METRICS.md` |
+| `tools/check_browser.cjs`, `tools/download_summary.py` |
 | `.github/workflows/ci.yml` |
 | `.gitignore` |
 | `.gitattributes` |

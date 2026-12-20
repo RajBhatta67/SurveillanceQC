@@ -41,6 +41,7 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[audit,dev]"
+      - run: node tools/check_browser.cjs
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m coverage run --branch -m unittest discover -s tests -v

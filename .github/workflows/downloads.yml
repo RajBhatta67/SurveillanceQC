@@ -1,0 +1,16 @@
+name: Aggregate downloads
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 15 * * 1"
+permissions:
+  contents: read
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 tools/download_summary.py >> "$GITHUB_STEP_SUMMARY"
