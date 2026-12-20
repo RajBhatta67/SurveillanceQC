@@ -4,7 +4,7 @@ A small Python command-line tool for checking aggregate infectious-disease
 surveillance count CSVs before analysis. It reports findings against an explicit
 schema and leaves the input unchanged.
 
-[**Open the browser checker**](https://surveillanceqc.rare-goose-9886.chatgpt.site) · [GitHub prerelease v0.1.1rc2](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2)
+[**Open the browser checker**](https://rajbhatta67.github.io/SurveillanceQC/) · [GitHub prerelease v0.1.1rc2](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2)
 
 [PyPI](https://pypi.org/project/surveillanceqc/0.1.1rc2/) · [Two case studies](docs/RESEARCHER_GUIDE.md) · [Public feedback](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=feedback.yml) · [Report a bug](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=bug.yml)
 
