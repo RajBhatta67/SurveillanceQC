@@ -1,0 +1,4 @@
+year_column = "year"
+month_column = "month"
+counts = ["cases"]
+missing_tokens = ["NA"]

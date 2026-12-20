@@ -9,6 +9,20 @@ schema and leaves the input unchanged.
 **Python:** 3.11+; local verification passes on Python 3.11–3.15, and automated
 CI is configured for the same range.
 
+## Compare releases and review annual zeros
+
+Run these commands from the repository root after installation.
+
+```sh
+surveillanceqc compare examples/revisions/before.csv examples/revisions/after.csv --config examples/revisions/schema.toml --format html --output changes.html
+surveillanceqc zeros examples/revisions/after.csv examples/revisions/annual.csv --config examples/revisions/schema.toml --format text
+```
+
+Open `changes.html` locally to search, sort and export the underlying JSON.
+The second example intentionally exits 1. One annual zero conflicts with
+positive monthly counts and two have incomplete evidence.
+See [methods and public-data results](docs/REVISIONS.md).
+
 ## Install
 
 From the repository root, preferably in a virtual environment:

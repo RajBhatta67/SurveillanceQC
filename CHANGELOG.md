@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased features
+
+- Compare two releases by key, audit annual zeros against monthly records,
+  read separate year and month columns and export interactive offline HTML.
+
 ## 0.1.1rc2 — unreleased stabilization candidate
 
 - Require both verification lists to cover each requested handoff input.
