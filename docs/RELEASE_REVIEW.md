@@ -23,3 +23,19 @@ Before publishing rc2 or a stable release, require passing CI and review the exa
 target commit, generated reports, build artifacts, and release notes.
 Verify reuse terms before adding any public research-data fixtures. A public
 repository or release does not establish adoption or public-health impact.
+
+## Candidate checklist
+
+- Review the final diff after the stacked changes are integrated. Confirm
+  the version in the CLI, package metadata, demo and draft notes agrees.
+- Run the full CI matrix on that exact commit. Build from a clean checkout
+  with `python -m build` and check both files with `python -m twine check dist/*`.
+- Inspect the source archive for the validation script, docs and demo. Exclude
+  private inputs, local reports, upstream downloads and credentials.
+- Install the wheel in an empty environment. Run the commands in RELEASE.md
+  from the extracted source archive, skipping the source install step. Compare
+  review.html with examples/revisions/demo.html. Repeat the checks in
+  [VALIDATION.md](VALIDATION.md) with the original downloads.
+- Record the final commit and SHA-256 digests of both artifacts. Review the
+  notes and choose a publication target before creating a tag or uploading.
+  Any change to the final commit requires fresh verification.

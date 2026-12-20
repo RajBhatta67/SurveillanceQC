@@ -1,3 +1,43 @@
+# SurveillanceQC 0.1.1rc2 — draft prerelease notes
+
+This candidate is for local testing of aggregate CSV quality checks.
+The published preview remains v0.1.1rc1. No upload or tag is part of this draft.
+
+## Changes since the first preview
+
+- Read TOML schemas and separate monthly year and month fields.
+- Compare snapshots by key, distinguish missing values from zero, and
+  trace changed fields back to source record numbers.
+- Inspect the monthly evidence behind annual zeros. Partial coverage and
+  absent observations are flagged separately from positive counts.
+- Filter and sort self-contained HTML reports offline. Export the full JSON
+  even when filters are active. Review identifiers before sharing reports.
+- Improve handling of invalid inputs and incomplete research-handoff checks.
+
+## Try the candidate
+
+Use Python 3.11 or later in a clean virtual environment at the repository root.
+Python 3.10 users of the first preview will need a newer interpreter.
+
+```sh
+python -m pip install .
+surveillanceqc --version
+surveillanceqc examples/synthetic_valid.csv --format text
+surveillanceqc compare examples/revisions/before.csv examples/revisions/after.csv --config examples/revisions/schema.toml --format html --output review.html
+```
+
+Expect 0.1.1rc2, four clean records, and an offline report showing four
+changed values. Choose a fresh output filename on subsequent runs.
+Existing single-file JSON consumers should keep using the single-file command.
+The new paired reports have their own versioned structure. Exit 1 can signal
+incomplete coverage. Inspect the report before drawing conclusions.
+
+Read the [public checks](docs/VALIDATION.md), [annual evidence](docs/REVISIONS.md)
+and [release checklist](docs/RELEASE_REVIEW.md). These examples test software
+behavior. They cannot establish surveillance completeness or accuracy.
+
+---
+
 # SurveillanceQC v0.1.1rc1 — first public preview
 
 Published as a GitHub prerelease on October 27, 2026. Tag: `v0.1.1rc1` at

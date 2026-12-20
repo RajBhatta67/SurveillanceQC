@@ -1,11 +1,12 @@
 # Changes
 
-## Unreleased features
+## 0.1.1rc2 — unreleased candidate
 
 - Compare two releases by key, audit annual zeros against monthly records,
   read separate year and month columns and export interactive offline HTML.
 
-## 0.1.1rc2 — unreleased stabilization candidate
+- Add clickable charts, mobile detail cards and a review summary to offline reports.
+- Add reproducible checks using historical UK and US count series.
 
 - Require both verification lists to cover each requested handoff input.
 - Report column drift and unmatched calendars. Compare annual totals only

@@ -22,6 +22,12 @@ Open `changes.html` locally to search, sort and export the underlying JSON.
 The second example intentionally exits 1. One annual zero conflicts with
 positive monthly counts and two have incomplete evidence.
 See [methods and public-data results](docs/REVISIONS.md).
+Download the [offline demo](examples/revisions/demo.html) and open it locally.
+Choose a category bar to narrow the table. Warnings count individual missing
+cells, which the comparison table groups by field and file.
+
+See the [independent count checks](docs/VALIDATION.md) and
+[draft release notes](RELEASE.md) for the validation results and limitations.
 
 ## Install
 
