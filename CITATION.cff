@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite the version of SurveillanceQC used in your analysis."
+title: SurveillanceQC
+type: software
+authors:
+  - family-names: Bhatta
+    given-names: Raj
+version: "0.1.1rc2"
+date-released: "2026-12-20"
+commit: bab654288c986a6a73fe621a4a8422edde77d785
+repository-code: "https://github.com/RajBhatta67/SurveillanceQC"
+url: "https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2"
+license: MIT
+abstract: "Local quality checks for aggregate disease surveillance counts, calendar coverage and revisions across CSV releases."
+keywords:
+  - surveillance
+  - data quality
+  - epidemiology

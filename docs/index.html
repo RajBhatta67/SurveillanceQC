@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SurveillanceQC · CSV checker</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><nav><a href="./" class="logo"><svg viewBox="0 0 36 36" width="34" fill="currentColor"><rect width="36" height="36" rx="10" fill="#006958"/><path fill="#b2f7d4" d="M7 19h5v9H7zm8-6h5v15h-5zm8-6h5v21h-5z"/></svg>Surveillance<span>QC</span></a><button id="help">How it works</button><a class="git" href="https://github.com/RajBhatta67/SurveillanceQC" target="_blank" rel="noopener">GitHub</a></nav></header>
+<main>
+<div id="home">
+<div class="intro"><div class="tag">CSV QUALITY CHECKER</div>
+<h1>Check your surveillance data<span>.</span></h1>
+<p>Find missing counts, duplicate records and gaps in monthly or annual reports.</p></div>
+<div class="columns">
+<section class="box intake">
+<div class="tabs"><button id="fileTab" aria-pressed="true">CSV file</button><button id="pasteTab" aria-pressed="false">Paste data</button></div>
+<div id="drop"><svg width="62" viewBox="0 0 62 65" fill="none" aria-hidden="true"><path d="M15 8h25l12 13v31a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5Z" fill="#fff" stroke="#047663" stroke-width="2.5"/><path d="M39 9v13h12M20 29h22M20 37h22M20 45h22M28 29v16" stroke="#05a386" stroke-width="2.5" stroke-linecap="round"/></svg>
+<h2>Drop a CSV file here</h2><p>UTF-8 · up to 10 MB</p>
+<button class="primary" id="browse">Choose file</button><input type="file" id="file" accept=".csv,text/csv" hidden></div>
+<div id="paster" hidden><label for="raw">Include a header row</label><textarea id="raw" placeholder="country,year,cases&#10;United States,2024,285" spellcheck="false"></textarea><button id="parse" class="primary">Use pasted CSV</button></div>
+<div class="privacy"><svg width="19" height="21" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4L10 1l7 3v7q0 6-7 10-7-4-7-10Z"/><path d="m7 10 2 2 4-4"/></svg>Data stays in your browser. No uploads.</div>
+</section>
+<section class="box demo">
+<div class="line"><div class="tag">PUBLIC DATA DEMO</div><a href="https://github.com/RajBhatta67/SurveillanceQC/tree/main/examples/cdc_measles" target="_blank" rel="noopener">CDC source</a></div>
+<h2>U.S. measles cases</h2><p>Reported annual counts · 2022–2024</p>
+<div class="chart" aria-label="CDC historical counts"><div><b>121</b><i style="height:42%"></i>2022</div><div><b>59</b><i style="height:21%"></i>2023</div><div><b>285</b><i style="height:100%"></i>2024</div></div>
+<button id="demo" class="secondary">Run sample check</button>
+</section></div>
+</div>
+<section class="box" id="setup" hidden>
+<div class="line"><h2 id="filename"></h2><button class="restart">Start over</button></div>
+<p>Confirm your columns before running the checks.</p><div class="scroll" id="preview"></div>
+<div class="fields"><label>Location or group<select id="loc"></select></label><label>Time format<select id="freq"><option value="year">Annual · YYYY</option><option value="month">Monthly · YYYY-MM</option><option value="split">Separate year and month</option></select></label><label><span id="periodName">Period</span><select id="period"></select></label><label id="monthLabel" hidden>Month<select id="month"></select></label>
+<label>Additional key (optional)<select id="extra"></select></label><label>Missing markers<input id="markers" placeholder="Blank cells only"></label></div>
+<p>Separate markers with commas. Use an additional key for groups such as disease or age band.</p>
+<fieldset><legend>Count columns</legend><div id="counts"></div></fieldset><button id="run" class="primary">Run check</button></section>
+<div id="results" hidden><div class="line"><h2>Check results</h2><button class="restart">Start over</button></div>
+<section class="box"><div class="line"><h2 id="verdict"></h2><button id="change">Edit columns</button></div><p id="detail"></p>
+<div class="stats" id="stats"></div><div id="story" hidden><p id="lesson"></p><button class="secondary" id="simulate"></button></div>
+<div class="line"><h3>Findings</h3><select id="severity" aria-label="Filter results"><option value="">All findings</option><option>Error</option><option>Warning</option></select></div>
+<div id="rows" class="scroll"></div><div class="line" id="paging"><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></div>
+<div class="actions"><button class="primary" id="download">Download HTML report</button><button class="secondary" id="json">Save JSON</button></div>
+<p>Downloaded reports include your filename and column names. Review them before sharing.</p></section></div>
+<p id="error" role="alert" hidden></p>
+<aside class="resources" aria-label="Research resources">
+<div><h2>Would you use this check?</h2><p>Tell us what helped or what you would change. GitHub feedback is public. Leave out files and personal information.</p></div>
+<div class="actions"><a class="secondary" target="_blank" rel="noopener" href="https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=feedback.yml">Share feedback</a><a target="_blank" rel="noopener" href="https://github.com/RajBhatta67/SurveillanceQC/blob/main/docs/RESEARCHER_GUIDE.md">Two case studies</a><a target="_blank" rel="noopener" href="https://github.com/RajBhatta67/SurveillanceQC/blob/main/CITATION.cff">Cite the CLI</a></div>
+</aside>
+<footer><span>For aggregate counts only. Leave out personal identifiers.</span><a href="https://github.com/RajBhatta67/SurveillanceQC#readme" target="_blank" rel="noopener">Python CLI &amp; documentation</a></footer>
+</main>
+<dialog id="guide"><form method="dialog"><button class="secondary">Close</button></form><h2>How it works</h2>
+<p>Choose a comma-separated file with a header row. Map each location, time period and count column. You can also paste CSV text.</p>
+<p>Errors cover missing keys, invalid dates, duplicate keys, negative values and invalid whole counts. Warnings flag missing counts and gaps between the first and last observed periods in each group.</p>
+<p>Blank counts stay missing. A zero is an observed count. A clean report cannot prove accuracy or completeness.</p>
+<p>The browser checker supports one file, up to 100,000 records and 100 columns. For snapshot comparisons, subset checks or annual zero audits, use the Python CLI.</p>
+<p>Checks run in memory. Start over to clear the loaded data. The demo uses a frozen CDC transcription and labels simulated changes.</p></dialog>
+<script src="checker.js"></script><script src="app.js"></script></body></html>

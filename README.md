@@ -6,6 +6,8 @@ schema and leaves the input unchanged.
 
 [**Open the browser checker**](https://surveillanceqc.rare-goose-9886.chatgpt.site) · [GitHub prerelease v0.1.1rc2](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2)
 
+[PyPI](https://pypi.org/project/surveillanceqc/0.1.1rc2/) · [Two case studies](docs/RESEARCHER_GUIDE.md) · [Public feedback](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=feedback.yml) · [Report a bug](https://github.com/RajBhatta67/SurveillanceQC/issues/new?template=bug.yml)
+
 ## Try it in a minute
 
 1. Select **Run sample check** to audit three historical US measles counts from the [CDC snapshot](examples/cdc_measles/README.md).
@@ -37,7 +39,13 @@ cells, which the comparison table groups by field and file.
 See the [independent count checks](docs/VALIDATION.md) and
 [release notes](RELEASE.md) for the validation results and limitations.
 
+## Cite the Python release
+
+Bhatta, R. (2026). *SurveillanceQC* (0.1.1rc2) [Computer software]. [GitHub release](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2). See [CITATION.cff](CITATION.cff) for reference managers. Cite your data source separately.
+
 ## Install
+
+For the published prerelease, run `python -m pip install surveillanceqc==0.1.1rc2`.
 
 From the repository root, preferably in a virtual environment:
 
@@ -165,3 +173,5 @@ This does not grant rights to upstream datasets or third-party material.
 AI tools assisted with implementation, tests, documentation, and code review.
 The project's research motivation comes from Raj Bhatta's measles/rubella analysis.
 
+
+See [usage metrics](docs/USAGE_METRICS.md) for the weekly download summary and its limitations.
