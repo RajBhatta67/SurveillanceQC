@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite the version of SurveillanceQC used in your analysis."
-title: SurveillanceQC
+title: "SurveillanceQC: Quality checks for aggregate disease surveillance data"
+doi: "10.5281/zenodo.25461348"
 type: software
 authors:
   - family-names: Bhatta

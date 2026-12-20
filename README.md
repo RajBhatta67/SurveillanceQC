@@ -41,7 +41,7 @@ See the [independent count checks](docs/VALIDATION.md) and
 
 ## Cite the Python release
 
-Bhatta, R. (2026). *SurveillanceQC* (0.1.1rc2) [Computer software]. [GitHub release](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2). See [CITATION.cff](CITATION.cff) for reference managers. Cite your data source separately.
+Bhatta, R. (2026). *SurveillanceQC: Quality checks for aggregate disease surveillance data* (Version 0.1.1rc2) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25461348](https://doi.org/10.5281/zenodo.25461348). See [CITATION.cff](CITATION.cff) for reference managers. Cite your data source separately.
 
 ## Install
 
