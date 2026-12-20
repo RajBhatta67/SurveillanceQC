@@ -1,7 +1,7 @@
-# SurveillanceQC 0.1.1rc2 — draft prerelease notes
+# SurveillanceQC 0.1.1rc2 — GitHub prerelease
 
-This candidate is for local testing of aggregate CSV quality checks.
-The published preview remains v0.1.1rc1. No upload or tag is part of this draft.
+[Download the release](https://github.com/RajBhatta67/SurveillanceQC/releases/tag/v0.1.1rc2)
+or [run the browser demo](https://surveillanceqc.rare-goose-9886.chatgpt.site).
 
 ## Changes since the first preview
 

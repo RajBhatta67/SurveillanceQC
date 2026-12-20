@@ -1,0 +1,43 @@
+name: Publish SurveillanceQC 0.1.1rc2
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: surveillanceqc-rc2
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'RajBhatta67/SurveillanceQC'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/v0.1.1rc2
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "bab654288c986a6a73fe621a4a8422edde77d785"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[audit,dev]"
+      - run: python -m unittest discover -s tests
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - run: python -m pip install --force-reinstall --no-deps dist/*.whl
+      - run: test "$(surveillanceqc --version)" = "0.1.1rc2"
+      - run: python -m unittest discover -s tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

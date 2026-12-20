@@ -1,8 +1,7 @@
 # Repository contents
 
 Source code is public on GitHub. The code license is MIT (LICENSE).
-The `v0.1.1rc1` GitHub prerelease was published October 27, 2026. Current
-development is the unreleased `0.1.1rc2` stabilization candidate.
+The current GitHub prerelease is `v0.1.1rc2`.
 
 | Path |
 | --- |

@@ -1,8 +1,7 @@
 # SurveillanceQC handoff
 
-Current development version: **0.1.1rc2**, an unreleased stabilization candidate.
-The public `v0.1.1rc1` prerelease was published on GitHub on October 27, 2026;
-there is no PyPI release. Code and software documentation use the MIT license.
+The public GitHub prerelease is **0.1.1rc2**. The browser checker and
+interactive CDC example are linked from README.md.
 
 ## Completed
 
@@ -41,13 +40,9 @@ python tools/check_research_handoff.py --handoff /path/to/extracted/handoff --ou
 
 ## Next release gate
 
-1. Require all GitHub Actions jobs to pass on the stabilization pull request.
-2. Review the rc2 diff and verify the generated synthetic reports byte-for-byte.
-3. If the private research handoff is available and reuse is permitted, rerun the
-   audit because stricter missing-operand reconciliation may change completeness
-   counts even though source findings remain unchanged.
-4. Choose between a second prerelease (`v0.1.1rc2`) and stable `v0.1.1`; do not
-   publish to PyPI in the same step.
+Verify distribution separately from GitHub release publication. Before
+a stable release, review user feedback and rerun the private audit if the
+handoff is available and reuse is permitted.
 
 ## Limits still open
 
