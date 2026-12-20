@@ -33,6 +33,19 @@ class Revisions(unittest.TestCase):
             code = main(list(map(str, args)))
         return code, stream.getvalue()
 
+    def test_offline_demo_is_current(self):
+        code, page = self.cli(
+            "compare",
+            EXAMPLES / "before.csv",
+            EXAMPLES / "after.csv",
+            "--config",
+            EXAMPLES / "schema.toml",
+            "--format",
+            "html",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(page, (EXAMPLES / "demo.html").read_text(encoding="utf-8"))
+
     def test_examples(self):
         args = (
             "compare",

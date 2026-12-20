@@ -18,6 +18,9 @@ development is the unreleased `0.1.1rc2` stabilization candidate.
 | `REPOSITORY_CONTENTS.md` |
 | `docs/DESIGN.md` |
 | `docs/REVISIONS.md` |
+| `docs/VALIDATION.md` |
+| `tools/validate_series.py` |
+| `tests/test_series.py` |
 | `examples/revisions/` (synthetic snapshots, annual data, schema and offline report) |
 | `src/surveillanceqc/compare.py` |
 | `src/surveillanceqc/html_report.py` |
